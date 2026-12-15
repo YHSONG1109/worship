@@ -54,10 +54,19 @@
   .part-row{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px;}
   .part-chip{border:1px solid #E9E2C8;background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;color:#333;font-family:inherit;}
   .part-chip.on{background:var(--brass);border-color:var(--brass);}
+  .formbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;min-height:32px;flex-shrink:0;}
+  .fchip{color:#fff;font-weight:800;font-size:17px;padding:5px 12px;border-radius:10px;line-height:1.2;}
+  .fempty{font-size:13px;color:#A09A86;}
+  #present.focus .formbar{margin-bottom:6px;min-height:0;gap:4px;}
+  #present.focus .fchip{font-size:12px;padding:2px 8px;border-radius:7px;}
+  #present.focus .fempty{display:none;}
+  .formpal{display:none;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:10px;background:#fff;border:1px solid #E9E2C8;border-radius:14px;flex-shrink:0;}
+  #present.formedit .formpal{display:flex;}
+  .formpal button{border:0;border-radius:12px;color:#fff;font-weight:800;font-size:16px;padding:11px 16px;cursor:pointer;font-family:inherit;}
+  .formpal .fx{background:#F3EEDD;color:#333;font-size:13px;font-weight:700;}
   .p-fab{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:calc(env(safe-area-inset-left,0px) + 20px);gap:6px;z-index:30;}
   #present.focus .p-fab{display:flex;}
   .p-fab button{border:1px solid #E9E2C8;background:rgba(255,255,255,.96);color:#333;border-radius:999px;font-size:13px;font-weight:700;padding:11px 15px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);font-family:inherit;}
-  #present.noform #p-songform{display:none;}
   .nt-item{display:block;width:100%;text-align:left;background:#FFF8DC;border:1px solid #F1E3A6;border-radius:14px;padding:10px 12px;margin:0 0 8px;font-family:inherit;font-size:14px;cursor:pointer;color:#333;}
   .nt-item b{display:block;font-size:12px;color:var(--brass-dark);margin-bottom:2px;}
   .save-status.error{color:var(--danger);}
@@ -178,8 +187,6 @@
   .p-nav:disabled{opacity:0.2;}
   .p-content{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;min-height:0;}
   .p-content .inner{max-width:900px;margin:0 auto;width:100%;display:flex;flex-direction:column;flex:1;min-height:0;}
-  #p-songform{width:100%;border-radius:12px;padding:12px 14px;font-size:20px;font-weight:600;letter-spacing:.02em;line-height:1.45;margin-bottom:12px;background:#FFFFFF;border:1px solid #E9E2C8;color:#333333;flex-shrink:0;}
-  #p-songform::placeholder{font-size:15px;font-weight:400;color:#A09A86;}
   .p-noimg{border-radius:12px;padding:40px;text-align:center;background:#FFFFFF;border:1px dashed #E9E2C8;color:#7B7B7B;}
   #p-imgwrap{flex:1;min-height:0;display:flex;}
   .p-imgs{flex:1;min-height:0;display:flex;}
@@ -194,12 +201,14 @@
   #p-canvas{position:absolute;touch-action:none;border-radius:8px;}
   #present.drawing .p-touchzone{display:none !important;}
   #present.drawing #p-canvas{cursor:crosshair;}
-  .p-tools{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 16px);z-index:40;
-    background:rgba(255,255,255,.97);border:1px solid #E9E2C8;border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(70,60,20,.22);
-    align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);}
+  /* drawing tools sit in a bar at the TOP (in the page flow) so they never cover the score */
+  .p-tools{display:none;flex-shrink:0;z-index:40;background:#fff;border-bottom:1px solid #E9E2C8;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;
+    align-items:center;gap:6px;flex-wrap:wrap;}
+  .p-tools>*{flex-shrink:0;}
+  #present.focus .p-tools{border-radius:0 0 14px 14px;}
   #present.drawing .p-tools{display:flex;}
   #present.drawing .p-exit{display:none !important;}
-  .p-swatch{width:30px;height:30px;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;flex-shrink:0;}
+  .p-swatch{width:28px;height:28px;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;flex-shrink:0;}
   .p-swatch.on{border-color:#333;transform:scale(1.12);}
   .p-tool-btn{background:#F3EEDD;color:#333333;border:1px solid #E9E2C8;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
   .p-tool-btn.on{background:var(--brass);color:#222;border-color:var(--brass);}
@@ -215,8 +224,6 @@
   #present.focus .p-content{padding:calc(env(safe-area-inset-top, 0px) + 12px) 14px calc(env(safe-area-inset-bottom, 0px) + 76px);}
   #present.focus,#present.focus .p-body{background:#000;}
   #present.focus .p-content{padding:calc(env(safe-area-inset-top,0px) + 8px) 6px calc(env(safe-area-inset-bottom,0px) + 76px);}
-  #present.focus #p-songform{height:34px;min-height:0;overflow:hidden;font-size:13px;font-weight:600;line-height:1.3;padding:6px 10px;margin-bottom:6px;border-radius:8px;background:rgba(255,255,255,.12);border:0;color:#eee;resize:none;}
-  #present.focus #p-songform::placeholder{font-size:12px;color:#999;}
   #present.focus .p-page-label{display:block;color:#bbb;margin-bottom:4px;}
   .p-page-label{display:none;text-align:center;font-size:12px;color:#7B7B7B;margin-bottom:10px;}
   /* tap zones only exist in focus mode, and always sit BELOW the exit button */
@@ -349,6 +356,20 @@
 <div id="present">
   <button class="p-exit" id="p-exit-btn">✕</button>
   <div class="p-fab"><button data-pa="form">🎼 송폼</button><button data-pa="draw">✏️ 필기</button><button data-pa="pdf">🖨 악보 PDF</button></div>
+  <div class="p-top">
+    <div class="meta">
+      <p class="d" id="p-date"></p>
+      <p class="t" id="p-title"></p>
+    </div>
+    <div class="p-actions">
+      <button style="background:#F3EEDD;color:#333;" data-pa="form" id="p-form">🎼 송폼</button>
+      <button style="background:#F3EEDD;color:#333;" data-pa="draw" id="p-draw">✏️ 필기</button>
+      <button class="btn-brass" data-pa="pdf" id="p-pdf">🖨 악보 PDF</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-fit">🔍 원본크기</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-txt">⬇ 가사</button>
+      <button style="background:#B5533C;color:#fff;" id="p-close">✕</button>
+    </div>
+  </div>
   <div class="p-tools" id="p-tools">
     <button class="p-swatch on" data-color="#E02B2B" style="background:#E02B2B;"></button>
     <button class="p-swatch" data-color="#1B62D6" style="background:#1B62D6;"></button>
@@ -366,26 +387,11 @@
     <button class="p-tool-btn" id="p-tool-clear">전체지움</button>
     <button class="p-tool-btn" id="p-tool-done" style="background:var(--brass);color:#222;border-color:var(--brass);">완료</button>
   </div>
-  <div class="p-top">
-    <div class="meta">
-      <p class="d" id="p-date"></p>
-      <p class="t" id="p-title"></p>
-    </div>
-    <div class="p-actions">
-      <button style="background:#F3EEDD;color:#333;" data-pa="form" id="p-form">🎼 송폼</button>
-      <button style="background:#F3EEDD;color:#333;" data-pa="draw" id="p-draw">✏️ 필기</button>
-      <button class="btn-brass" data-pa="pdf" id="p-pdf">🖨 악보 PDF</button>
-      <button style="background:#F3EEDD;color:#333;" id="p-fit">🔍 원본크기</button>
-      <button style="background:#F3EEDD;color:#333;" id="p-txt">⬇ 가사</button>
-      <button style="background:#B5533C;color:#fff;" id="p-close">✕</button>
-    </div>
-  </div>
-  <p class="p-note">"악보 PDF"는 A3 한 장으로 인쇄 창이 열려요 → "PDF로 저장"을 선택하세요.</p>
   <div class="p-body">
     <button class="p-nav" id="p-prev">‹</button>
     <div class="p-content"><div class="inner">
       <p class="p-page-label" id="p-page-label"></p>
-      <textarea id="p-songform" rows="2" placeholder="송폼 / 조 표시를 여기에 기록하세요"></textarea>
+      <div class="formbar" id="p-formbar"></div><div class="formpal" id="p-formpal"></div>
       <div id="p-imgwrap"></div>
     </div></div>
     <button class="p-nav" id="p-next">›</button>
@@ -1827,6 +1833,35 @@ function currentPages(){
 }
 function escapeHtmlStr(s){ const d=document.createElement("div"); d.textContent=String(s); return d.innerHTML; }
 
+// ---- 송폼 chips: colour-coded, built by tapping buttons (stored as the same space-separated songForm text) ----
+const FORM_BTNS = ["Intro","V","B","C","Inter","Outro"];
+function formColor(t){
+  t = t.toLowerCase();
+  if (t.startsWith("intro")) return "#6B7280";
+  if (t.startsWith("inter")) return "#F59E0B";
+  if (t.startsWith("out")) return "#12A150";
+  if (t[0] === "v") return "#2F6FE4";
+  if (t[0] === "b") return "#8B5CF6";
+  if (t[0] === "c") return "#E5483A";
+  return "#4B5563";
+}
+const formChipsHtml = (str) => String(str || "").split(/\s+/).filter(Boolean).map(t => `<span class="fchip" style="background:${formColor(t)}">${esc(t)}</span>`).join("");
+function paintForm(cur, rec, isHymn){
+  const bar = document.getElementById("p-formbar"), pal = document.getElementById("p-formpal");
+  bar.innerHTML = formChipsHtml(rec.songForm) || `<span class="fempty">송폼이 아직 없어요. 🎼 송폼 버튼을 눌러 추가하세요.</span>`;
+  pal.innerHTML = FORM_BTNS.map(t => `<button style="background:${formColor(t)}" data-ft="${t}">${t}</button>`).join("")
+    + `<button class="fx" data-ft="-">← 한 칸 지움</button><button class="fx" data-ft="x">모두 지움</button>`;
+  pal.onclick = (e) => {
+    const b = e.target.closest("[data-ft]"); if (!b) return;
+    const store = isHymn ? state.hymnScores : state.scores;
+    if (!store[cur.title]) store[cur.title] = { keyId: uid(), images: [], songForm: "" };
+    const toks = String(store[cur.title].songForm || "").split(/\s+/).filter(Boolean), k = b.dataset.ft;
+    if (k === "-") toks.pop(); else if (k === "x") toks.length = 0; else toks.push(k);
+    store[cur.title].songForm = toks.join(" ");
+    scheduleSave();
+    paintForm(cur, store[cur.title], isHymn);
+  };
+}
 function renderPresent(){
   if(!state.present) return;
   const pages = currentPages();
@@ -1859,14 +1894,7 @@ function renderPresent(){
   document.querySelectorAll(".p-fab [data-pa=pdf]").forEach(b => b.style.display = songMode ? "none" : "");
   document.getElementById("p-txt").style.display = songMode ? "none" : "";
 
-  const sf = document.getElementById("p-songform");
-  sf.value = rec.songForm || "";
-  sf.oninput = () => {
-    const store = isHymn ? state.hymnScores : state.scores;
-    if(!store[cur.title]) store[cur.title] = {keyId: uid(), images:[], songForm:""};
-    store[cur.title].songForm = sf.value;
-    clearTimeout(window.__pDeb); window.__pDeb = setTimeout(scheduleSave, 300);
-  };
+  paintForm(cur, rec, isHymn);
 
   const imgwrap = document.getElementById("p-imgwrap");
   if(!cur.im){
@@ -2101,7 +2129,13 @@ function setDrawMode(on){
   document.getElementById("present").classList.toggle("drawing", on);
   const cv = document.getElementById("p-canvas");
   if (cv) cv.style.pointerEvents = on ? "auto" : "none";
+  // the tool bar changes the viewport height, so re-measure the canvas
+  requestAnimationFrame(() => { const pg = state.present && currentPage(); if (pg && pg.im) syncCanvas(pg); });
 }
+// tapping anywhere outside the score and the tool bar ends drawing (handwriting is already saved)
+document.addEventListener("pointerdown", (e) => {
+  if (draw.active && !e.target.closest("#p-tools, .p-stage, [data-pa=draw]")) setDrawMode(false);
+});
 
 function currentPage(){
   const pages = currentPages();
@@ -2150,7 +2184,7 @@ document.getElementById("p-fit").onclick = () => {
   if (page && page.im) requestAnimationFrame(() => syncCanvas(page));
 };
 function presentAction(a){
-  if (a === "form") { document.getElementById("present").classList.toggle("noform"); return; }
+  if (a === "form") { document.getElementById("present").classList.toggle("formedit"); return; }
   if (a === "pdf") { printSetlist(); return; }
   const page = currentPage();
   if (!page || !page.im) { alert("악보 이미지가 있어야 필기할 수 있어요."); return; }
@@ -2204,8 +2238,8 @@ async function printSetlist(){
       srcs.push(flat || imgSrc(im));
     }
     const nm = escapeHtmlStr(sl.title) + (sl.type==="hymn" ? " (찬송가)" : "");
-    rows.push(`<tr><td class="n">${i+1}</td><td>${nm}</td><td>${escapeHtmlStr(r.songForm||"")}</td></tr>`);
-    cols.push(`<section><h3>${i+1}. ${nm}</h3>${r.songForm?`<p class="sf">${escapeHtmlStr(r.songForm)}</p>`:""}
+    rows.push(`<tr><td class="n">${i+1}</td><td>${nm}</td><td>${formChipsHtml(r.songForm)}</td></tr>`);
+    cols.push(`<section><h3>${i+1}. ${nm}</h3>${r.songForm?`<p class="sf">${formChipsHtml(r.songForm)}</p>`:""}
       <div class="imgs">${srcs.filter(Boolean).map(x=>`<img src="${x}">`).join("") || "<p class='none'>(등록된 악보 없음)</p>"}</div></section>`);
   }
   setStatus("");
@@ -2221,7 +2255,7 @@ table{border-collapse:collapse;font-size:11pt;flex:1;}td{border:1px solid #555;p
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(${perRow},minmax(0,1fr));grid-template-rows:repeat(${nrows},minmax(0,1fr));gap:4mm;}
 section{min-height:0;display:flex;flex-direction:column;border:1px solid #999;padding:2mm;overflow:hidden;}
 h3{margin:0 0 1mm;font-size:13pt;}.sf{margin:0 0 1.5mm;font-size:11pt;font-weight:bold;}
-.imgs{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.5mm;}.imgs img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:top center;}.none{color:#888;font-size:10pt;}
+.imgs{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.5mm;}.imgs img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:top center;}.none{color:#888;font-size:10pt;}.fchip{display:inline-block;color:#fff;font-weight:bold;padding:.4mm 2mm;border-radius:1.5mm;margin-right:1mm;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 </style></head><body><div class="pg"><header><h1>${ymd} 주일찬양</h1><table>${rows.join("")}</table></header>
 <div class="grid">${cols.join("")}</div></div>
 <script>window.onload=function(){var im=[].slice.call(document.images),n=im.length;function go(){setTimeout(function(){window.print();},200);}if(!n)return go();im.forEach(function(i){function d(){if(--n===0)go();}if(i.complete)d();else{i.onload=d;i.onerror=d;}});};<\/script>
