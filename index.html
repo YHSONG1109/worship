@@ -61,6 +61,7 @@
   #present.focus .fempty{display:none;}
   .formpal{display:none;flex-direction:column;gap:6px;margin:0 0 8px;padding:8px;background:#fff;border:1px solid #E9E2C8;border-radius:12px;flex-shrink:0;}
   #present.formedit .formpal{display:flex;}
+  #present.focus .formpal{display:none !important;}
   .formpal .frow{display:flex;flex-wrap:wrap;gap:5px;}
   .formpal .frow button{border:2px solid transparent;border-radius:9px;color:#fff;font-weight:800;font-size:13px;padding:6px 11px;cursor:pointer;font-family:inherit;}
   .formpal .frow button.sel{border-color:#222;box-shadow:0 0 0 2px #fff inset;}
@@ -1786,6 +1787,7 @@ function exportStatsExcel(){
 // song lands on the next song, so a 2-page score behaves just like flipping slides.
 function openPresent(entry, focus){
   setDrawMode(false);
+  draw.stamp = null; document.getElementById("present").classList.remove("formedit");
   state.present = { mode:"entry", entryId: entry.id, idx: 0, focus: !!focus };
   document.getElementById("present").classList.add("open"); // must be visible first, or the canvas measures 0
   renderPresent();
@@ -1799,6 +1801,7 @@ function openSongViewer(title, type, startIdx){
 }
 function closePresent(){
   setDrawMode(false);
+  draw.stamp = null; document.getElementById("present").classList.remove("formedit");
   state.present = null;
   const el = document.getElementById("present");
   el.classList.remove("open");
