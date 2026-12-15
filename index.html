@@ -34,6 +34,11 @@
     background:rgba(251,250,245,.9);backdrop-filter:blur(10px);}
   .save-status{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:60;font-size:12px;font-weight:700;color:#fff;background:rgba(51,51,51,.92);padding:7px 14px;border-radius:999px;max-width:86vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
   .save-status:empty{display:none;}
+  .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;white-space:nowrap;}
+  .clock b{font-size:14px;}
+  .clock span{font-size:12px;color:var(--muted);}
+  .title{min-width:0;}
+  .title h1,.title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
   .bell,.avatar{position:relative;width:44px;height:44px;border-radius:999px;border:1px solid #E9E2C8;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
   .avatar{background:var(--soft);cursor:default;}
@@ -202,6 +207,7 @@
   .p-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0;}
   .p-stage img{width:100%;height:100%;object-fit:contain;object-position:center;border-radius:8px;display:block;}
   /* "원본 크기" mode: fill the width and scroll vertically instead of shrinking */
+  @media(max-width:700px){#present .p-nav{display:none;}#present:not(.focus) .p-content{padding:8px;}}
   #present.fullsize .p-content{display:block;}
   #present.fullsize .p-content .inner{display:block;}
   #present.fullsize #p-imgwrap,#present.fullsize .p-imgs{display:block;}
@@ -333,6 +339,7 @@
     <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요?</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
+      <div class="clock" id="clock"><b id="clock-t"></b><span id="clock-w"></span></div>
       <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
     </div>
   </header>
@@ -376,7 +383,6 @@
       <button style="background:#F3EEDD;color:#333;" data-pa="form" id="p-form">🎼 송폼</button>
       <button style="background:#F3EEDD;color:#333;" data-pa="draw" id="p-draw">✏️ 필기</button>
       <button class="btn-brass" data-pa="pdf" id="p-pdf">🖨 악보 PDF</button>
-      <button style="background:#F3EEDD;color:#333;" id="p-fit">🔍 원본크기</button>
       <button style="background:#F3EEDD;color:#333;" id="p-txt">⬇ 가사</button>
       <button style="background:#B5533C;color:#fff;" id="p-close">✕</button>
     </div>
@@ -786,6 +792,7 @@ function showApp(b){
   document.getElementById("app-screen").style.display = "block";
   document.getElementById("team-title").textContent = teamName || "찬양팀";
   startChat();
+  loadWeather();
 }
 function renderLogin(){
   const m = loginMode;
@@ -1917,7 +1924,7 @@ function renderPresent(){
 
   // export buttons only make sense for a full setlist
   document.getElementById("p-pdf").style.display = songMode ? "none" : "";
-  document.getElementById("p-txt").style.display = songMode ? "none" : "";
+  document.getElementById("p-txt").style.display = (songMode || !isOwner) ? "none" : "";
 
   paintForm(cur, rec, isHymn);
 
@@ -1951,6 +1958,8 @@ function renderPresent(){
   document.querySelectorAll("#p-dots [data-dot]").forEach(b=>{ b.onclick=()=>{ state.present.idx=parseInt(b.dataset.dot,10); renderPresent(); }; });
 
   document.getElementById("present").classList.toggle("focus", state.present.focus);
+  // 예배준비: score at full width (scroll down); 전체화면 보기: fit the whole page on screen
+  document.getElementById("present").classList.toggle("fullsize", !state.present.focus);
   // a new page should start at the top of the score
   const content = document.querySelector(".p-content");
   if (content) content.scrollTop = 0;
@@ -1959,7 +1968,6 @@ function renderPresent(){
 // Strokes are stored per image as normalised 0..1 coordinates, so the same marks
 // line up correctly on a phone, tablet or desktop regardless of display size.
 const draw = { stamp:null, active:false, tool:"pen", color:"#E02B2B", drawingNow:false, cur:null, pts:[] };
-let fullSize = false;   // false = fit the whole score on screen, true = fill width and scroll
 
 function annStoreFor(type){ return type==="hymn" ? state.hymnScores : state.scores; }
 function myKey(page){
@@ -2238,18 +2246,12 @@ document.getElementById("p-tool-mine").onclick = () => setNoteMode("mine");
 document.getElementById("p-tool-shared").onclick = () => setNoteMode("shared");
 setNoteMode(noteMode);
 document.getElementById("p-tool-done").onclick = () => setDrawMode(false);
-document.getElementById("p-fit").onclick = () => {
-  fullSize = !fullSize;
-  document.getElementById("present").classList.toggle("fullsize", fullSize);
-  document.getElementById("p-fit").textContent = fullSize ? "🔍 화면맞춤" : "🔍 원본크기";
-  const page = currentPage();
-  if (page && page.im) requestAnimationFrame(() => syncCanvas(page));
-};
 function presentAction(a){
-  if (a === "form") { const on = document.getElementById("present").classList.toggle("formedit"); if (!on) { draw.stamp = null; updateCanvasPE(); } return; }
+  if (a === "form") { setDrawMode(false); const on = document.getElementById("present").classList.toggle("formedit"); if (!on) { draw.stamp = null; updateCanvasPE(); } return; }
   if (a === "pdf") { printSetlist(); return; }
   const page = currentPage();
   if (!page || !page.im) { alert("악보 이미지가 있어야 필기할 수 있어요."); return; }
+  if (!draw.active) { document.getElementById("present").classList.remove("formedit"); draw.stamp = null; }
   setDrawMode(!draw.active);
 }
 document.querySelectorAll("[data-pa]").forEach(b => b.onclick = () => presentAction(b.dataset.pa));
@@ -2362,6 +2364,27 @@ async function checkSetup(){
     else { el.innerHTML = problems.map(p => "• " + p).join("<br>"); el.style.color = "var(--danger)"; }
   } catch (e) { /* health endpoint unavailable, stay quiet */ }
 }
+
+// ---------- clock + weather (Open-Meteo, no key; location only if the phone allows it) ----------
+const WX = [[0,"☀️"],[2,"🌤"],[3,"☁️"],[48,"🌫"],[67,"🌧"],[77,"❄️"],[82,"🌦"],[86,"❄️"],[99,"⛈"]];
+const wxIcon = (c) => (WX.find(([max]) => c <= max) || [0,"🌡"])[1];
+function paintClock(){
+  const t = document.getElementById("clock-t"); if (!t) return;
+  t.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+}
+async function loadWeather(){
+  const set = (txt) => { const e = document.getElementById("clock-w"); if (e) e.textContent = txt; };
+  const pos = await new Promise(ok => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok([37.57, 126.98]), { timeout: 8000, maximumAge: 3600000 })
+    : ok([37.57, 126.98]));   // shortcut: falls back to Seoul when location is denied
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,weather_code`);
+    const c = (await r.json()).current;
+    set(`${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°`);
+  } catch (e) { set(""); }
+}
+paintClock(); setInterval(paintClock, 20000);
+setInterval(() => { if (isAuthed) loadWeather(); }, 30 * 60000);
 
 // ---------- messenger + notifications ----------
 // Polling (8s) while the app is open. Real push while the app is closed would need a push service (not built).
