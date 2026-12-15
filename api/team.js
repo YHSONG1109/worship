@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     }
 
     const { rows: invites } = await db.sql`SELECT code, label, uses, revoked FROM worship_invites ORDER BY created_at DESC`;
-    const { rows: members } = await db.sql`SELECT id, name, role, created_at FROM worship_members ORDER BY id`;
+    const { rows: members } = await db.sql`SELECT id, name, role, part, created_at FROM worship_members ORDER BY id`;
     return res.status(200).json({ invites, members });
   } catch (e) {
     return res.status(500).json({ error: e && e.message ? e.message : "서버 오류" });

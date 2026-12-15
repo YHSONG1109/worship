@@ -1,6 +1,6 @@
 import {
   getPool, ensureTables, hashPassword, verifyPassword, makeSessionToken,
-  sessionCookie, clearCookie, currentMember, adoptLegacyData,
+  sessionCookie, clearCookie, currentMember, adoptLegacyData, PARTS,
 } from "./_lib.js";
 
 const clean = (v, max) => String(v || "").trim().slice(0, max);
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       if (!m) return res.status(200).json({ setup: true, teamName: t[0].name, authed: false });
       return res.status(200).json({
         setup: true, teamName: t[0].name, authed: true,
-        userId: m.id, name: m.name, owner: m.role === "owner",
+        userId: m.id, name: m.name, part: m.part || "", owner: m.role === "owner",
       });
     }
 
@@ -58,11 +58,12 @@ export default async function handler(req, res) {
 
     // everyone else: invite code + name, no password
     if (action === "join") {
-      const code = clean(b.code, 20).toUpperCase().replace(/[\s-]/g, ""), name = clean(b.name, 20);
+      const code = clean(b.code, 20).toUpperCase().replace(/[\s-]/g, ""), name = clean(b.name, 20), part = clean(b.part, 10);
       if (!code || !name) return res.status(400).json({ error: "초대코드와 이름을 입력해주세요." });
+      if (!PARTS.includes(part)) return res.status(400).json({ error: "역할을 선택해주세요." });
       const { rows: inv } = await db.sql`UPDATE worship_invites SET uses = uses + 1 WHERE code = ${code} AND NOT revoked RETURNING code`;
       if (!inv.length) return res.status(401).json({ error: "초대코드가 맞지 않거나 사용이 중지됐어요." });
-      const { rows } = await db.sql`INSERT INTO worship_members (name, role) VALUES (${name}, 'member') RETURNING id`;
+      const { rows } = await db.sql`INSERT INTO worship_members (name, role, part) VALUES (${name}, 'member', ${part}) RETURNING id`;
       res.setHeader("Set-Cookie", sessionCookie(makeSessionToken(rows[0].id)));
       return res.status(200).json({ ok: true });
     }

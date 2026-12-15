@@ -136,6 +136,17 @@ export async function ensureTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS part TEXT`;
+  await db.sql`
+    CREATE TABLE IF NOT EXISTS worship_messages (
+      id SERIAL PRIMARY KEY,
+      member_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      part TEXT,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_invites (
       code TEXT PRIMARY KEY,
@@ -193,7 +204,7 @@ export async function adoptLegacyData() {
 export async function currentMember(req) {
   const id = currentUserId(req);
   if (!id) return null;
-  const { rows } = await getPool().sql`SELECT id, name, role FROM worship_members WHERE id = ${id}`;
+  const { rows } = await getPool().sql`SELECT id, name, role, part FROM worship_members WHERE id = ${id}`;
   return rows[0] || null;
 }
 
@@ -205,3 +216,5 @@ export function newInviteCode() {
   for (let i = 0; i < 8; i++) out += A[b[i] % A.length];
   return out;
 }
+
+export const PARTS = ["싱어", "일렉", "통기타", "베이스", "키보드", "신디", "드럼"];
