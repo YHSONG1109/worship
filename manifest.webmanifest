@@ -1,17 +1,27 @@
 {
-  "name": "찬양 콘티 대시보드",
-  "short_name": "찬양 콘티",
+  "name": "이번주 콘티 뭐에요?",
+  "short_name": "이콘뭐",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FBFAF5",
   "theme_color": "#FBFAF5",
-  "description": "주일 찬양 콘티, 악보, 가사, 찬송가 관리 대시보드",
+  "description": "찬양팀 콘티·악보·가사를 함께 보는 앱",
   "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }

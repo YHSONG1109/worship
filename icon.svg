@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#1B2430"/>
-  <g transform="translate(256 256)">
-    <rect x="-132" y="-108" width="264" height="216" rx="16" fill="#232D3D" stroke="#3A465A" stroke-width="8"/>
-    <line x1="0" y1="-100" x2="0" y2="100" stroke="#3A465A" stroke-width="6"/>
-    <g fill="#C9A66B">
-      <circle cx="-72" cy="52" r="24"/>
-      <rect x="-54" y="-56" width="10" height="112" rx="5"/>
-      <path d="M-54 -56 L14 -76 L14 -56 L-54 -36 Z"/>
-      <circle cx="52" cy="34" r="20"/>
-      <rect x="68" y="-58" width="9" height="94" rx="4.5"/>
-      <path d="M68 -58 L112 -71 L112 -54 L68 -41 Z"/>
-    </g>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46C2B0"/><stop offset="1" stop-color="#1B7F73"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<g transform="translate(256 256) scale(1.12) translate(-256 -256)">
+  <path d="M150 112h212a58 58 0 0 1 58 58v118a58 58 0 0 1-58 58H252l-78 62 6-62h-30a58 58 0 0 1-58-58V170a58 58 0 0 1 58-58z" fill="#fff" transform="translate(0 -4)"/>
+  <g transform="translate(0 -4)" fill="#17695F">
+    <ellipse cx="206" cy="268" rx="32" ry="24" transform="rotate(-20 206 268)"/>
+    <rect x="226" y="150" width="14" height="116" rx="7"/>
+    <path d="M240 150c46 8 58 40 52 70-10-22-26-34-52-38z"/>
   </g>
+  <g transform="translate(0 -4)" fill="none" stroke="#1D1D1B" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M318 202c0-26 20-38 42-38s40 14 40 36c0 20-14 30-30 40-8 6-12 12-12 26"/>
+  </g>
+  <circle cx="358" cy="292" r="13" fill="#1D1D1B" transform="translate(0 -4)"/>
+</g>
 </svg>
