@@ -9,15 +9,18 @@ export const config = {
 export default async function handler(req, res) {
   try {
     await ensureTables();
-    if (!(await currentMember(req))) {
+    const me = await currentMember(req);
+    if (!me) {
       return res.status(401).json({ error: "로그인이 필요해요." });
     }
     const db = getPool();
+    // "personal:*" keys (private handwriting) belong to this member only; everything else is team-wide
+    const ownerOf = (key) => (key.startsWith("personal:") ? me.id : SHARED_ID);
 
     if (req.method === "GET") {
       // the whole team shares one data set
       const { rows } = await db.sql`
-        SELECT key, value FROM worship_data WHERE user_id = ${SHARED_ID}
+        SELECT key, value FROM worship_data WHERE user_id = ${SHARED_ID} OR (user_id = ${me.id} AND key LIKE 'personal:%')
       `;
       const out = {};
       for (const r of rows) out[r.key] = r.value;
@@ -32,14 +35,14 @@ export default async function handler(req, res) {
         if (!item || typeof item.key !== "string") continue;
         await db.sql`
           INSERT INTO worship_data (user_id, key, value, updated_at)
-          VALUES (${SHARED_ID}, ${item.key}, ${JSON.stringify(item.value)}::jsonb, now())
+          VALUES (${ownerOf(item.key)}, ${item.key}, ${JSON.stringify(item.value)}::jsonb, now())
           ON CONFLICT (user_id, key)
           DO UPDATE SET value = EXCLUDED.value, updated_at = now()
         `;
       }
       for (const key of deletes) {
         if (typeof key !== "string") continue;
-        await db.sql`DELETE FROM worship_data WHERE user_id = ${SHARED_ID} AND key = ${key}`;
+        await db.sql`DELETE FROM worship_data WHERE user_id = ${ownerOf(key)} AND key = ${key}`;
       }
 
       return res.status(200).json({ ok: true, written: sets.length, removed: deletes.length });

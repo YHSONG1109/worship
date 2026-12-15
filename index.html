@@ -7,43 +7,42 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icon.svg" />
-<meta name="theme-color" content="#EEF3FD" />
+<meta name="theme-color" content="#FBFAF5" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="찬양 콘티" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
   :root{
-    --ink:#EEF3FD; --ink-panel:#FFFFFF; --ink-border:#E3E9F5; --ink-text:#1C2340; --ink-sub:#6A7392;
-    --paper:#FFFFFF; --paper-dim:#F0F4FC; --paper-border:#E3E9F5; --input-border:#CBD5EA;
-    --brass:#4A63F0; --brass-dark:#3347C4; --text:#1C2340; --muted:#6A7392;
-    --danger:#D64545; --blue:#4A63F0; --soft:#E9EDFF;
-    --shadow:0 1px 2px rgba(40,60,140,.05),0 8px 24px rgba(40,60,140,.08);
+    --ink:#FBFAF5; --ink-panel:#FFFFFF; --ink-border:#ECE8DC; --ink-text:#1D1D1B; --ink-sub:#7A7769;
+    --paper:#FFFFFF; --paper-dim:#F6F4EC; --paper-border:#ECE8DC; --input-border:#D9D4C4;
+    --brass:#1F8A7D; --brass-dark:#17695F; --text:#1D1D1B; --muted:#7A7769;
+    --danger:#D64545; --blue:#1F8A7D; --soft:#E3F3F0;
+    --shadow:0 1px 2px rgba(70,60,20,.05),0 8px 24px rgba(70,60,20,.08);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  body{margin:0;background:linear-gradient(180deg,#E3EAFF 0,#EEF3FD 320px) fixed,#EEF3FD;font-family:'Noto Sans KR',sans-serif;color:var(--text);font-size:15px;}
+  body{margin:0;background:linear-gradient(180deg,#F3F1E8 0,#FBFAF5 320px) fixed,#FBFAF5;font-family:'Noto Sans KR',sans-serif;color:var(--text);font-size:15px;}
   .serif{font-family:'Noto Serif KR',serif;}
-  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#5b73ff,#4a63f0);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:19px;}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3DB9A8,#1F8A7D);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:19px;}
   .title{min-width:0;}
   .title h1{font-size:18px;font-weight:700;color:var(--ink-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .title p{font-size:12px;color:var(--ink-sub);margin:1px 0 0;}
   .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:60px;
     padding:calc(env(safe-area-inset-top,0px) + 8px) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));
-    background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--ink-border),0 6px 18px rgba(40,60,140,.05);}
+    background:rgba(251,250,245,.9);backdrop-filter:blur(10px);}
   .save-status{margin-left:auto;font-size:12px;color:var(--ink-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw;}
   .save-status.error{color:var(--danger);}
   .menu-btn{width:44px;height:44px;flex-shrink:0;border-radius:12px;border:0;background:var(--soft);color:var(--brass-dark);font-size:22px;font-weight:700;cursor:pointer;}
   .warnbar{margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#FDE7E7;border:1px solid var(--danger);color:#8A2B2B;font-size:13px;line-height:1.6;}
   /* phone + small tablet: tabs are a bottom bar, thumb-reachable */
-  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;
-    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
-    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(40,60,140,.10);}
+  #tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;gap:2px;padding:6px;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-radius:32px;box-shadow:0 8px 28px rgba(70,60,20,.16);}
   .tab-btn{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    border:0;background:none;border-radius:14px;color:var(--ink-sub);font:600 11px 'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;}
+    border:0;background:none;border-radius:26px;color:var(--ink-sub);font:600 11px 'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;}
   .tab-btn .ic{font-size:21px;line-height:1;}
   .tab-btn.active{background:var(--soft);color:var(--brass);}
-  main{padding:12px max(12px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));min-width:0;}
-  .tab-content{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:18px;max-width:1000px;margin:0 auto;min-height:60vh;}
+  main{padding:12px max(12px,env(safe-area-inset-right,0px)) calc(104px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));min-width:0;}
+  .tab-content{background:#fff;border-radius:28px;box-shadow:var(--shadow);padding:18px;max-width:1000px;margin:0 auto;min-height:60vh;}
   @media(min-width:640px){.tab-content{padding:28px;}}
   /* tablet landscape / desktop: side navigation */
   @media(min-width:900px){
@@ -55,25 +54,25 @@
     main{padding:20px 24px 40px;}
   }
   h2.section-title{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:700;color:var(--text);margin:0 0 12px;}
-  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px;border-radius:12px;background:var(--paper-dim);border:1px dashed #C5D0EA;}
+  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px;border-radius:12px;background:var(--paper-dim);border:1px dashed #D5CFBC;}
   .empty .icon{font-size:26px;}
-  .empty .t{margin-top:10px;font-weight:600;color:#3B4570;}
-  .empty .s{margin-top:4px;font-size:13px;color:#6A7392;}
+  .empty .t{margin-top:10px;font-weight:600;color:#4A483E;}
+  .empty .s{margin-top:4px;font-size:13px;color:#7A7769;}
   input[type=text],input[type=date],input[type=search],input[type=password],select,textarea{
     border:1px solid var(--input-border);background:#fff;color:var(--text);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;font-family:inherit;
   }
   textarea{width:100%;resize:vertical;line-height:1.7;}
-  .btn{border:none;border-radius:12px;font-weight:600;font-size:14px;padding:10px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
-  .btn-brass{background:linear-gradient(135deg,#5b73ff,#4a63f0);color:#fff;box-shadow:0 4px 12px rgba(74,99,240,.25);}
+  .btn{border:none;border-radius:999px;font-weight:600;font-size:14px;padding:10px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .btn-brass{background:#1D1D1B;color:#fff;}
   .btn-dark{background:var(--text);color:#F1EDE4;}
-  .btn-light{background:var(--soft);color:var(--brass-dark);}
+  .btn-light{background:#F1EEE3;color:#4A483E;}
   .btn-danger{background:var(--danger);color:#fff;}
   .btn-blue{background:var(--blue);color:#fff;}
   .btn:disabled{opacity:0.4;cursor:not-allowed;}
   .row{display:flex;gap:8px;}
-  .card{border-radius:18px;padding:16px 18px;background:var(--paper-dim);border:1px solid var(--paper-border);}
-  .card.dark{background:linear-gradient(135deg,#5b73ff,#4a63f0);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(74,99,240,.28);}
-  a.ylink.dark{color:#fff;text-decoration:underline;}
+  .card{border-radius:24px;padding:16px 18px;background:var(--paper-dim);border:1px solid var(--paper-border);}
+  .card.dark{background:#E3F3F0;border-color:transparent;}
+  a.ylink.dark{color:#17695F;}
   .chiplist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}
   .chiplist li{display:flex;align-items:center;gap:6px;font-size:14px;}
   .chiplist .num{width:16px;font-size:12px;color:var(--muted);flex-shrink:0;}
@@ -91,7 +90,7 @@
   .acc-header.open{background:var(--paper-dim);}
   .acc-title-btn{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;background:none;border:none;cursor:pointer;text-align:left;padding:0;}
   .acc-title-btn span.t{font-weight:500;font-size:15px;color:var(--text);word-break:break-word;}
-  .acc-badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--paper-border);color:#3347C4;font-weight:600;white-space:nowrap;}
+  .acc-badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--paper-border);color:#17695F;font-weight:600;white-space:nowrap;}
   .acc-body{padding:10px 16px 16px;background:var(--paper-dim);}
   .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);min-height:40px;min-width:40px;justify-content:center;padding:4px 8px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:4px;}
   .img-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
@@ -110,23 +109,23 @@
   .stats-table{border-collapse:collapse;width:100%;font-size:13px;}
   .stats-table th{background:var(--paper-dim);border:1px solid var(--paper-border);padding:8px 10px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap;}
   .stats-table td{border:1px solid var(--paper-border);padding:8px 10px;color:var(--text);}
-  .stats-table tr:nth-child(even) td{background:#F7F9FE;}
+  .stats-table tr:nth-child(even) td{background:#FAF8F2;}
   .home-grid{display:grid;grid-template-columns:1fr;gap:24px;}
-  @media(min-width:768px){.home-grid{grid-template-columns:1fr 1fr;position:relative;} .home-spine{position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,#C5D0EA,transparent);}}
-  .eyebrow{font-family:'Noto Serif KR',serif;font-size:11px;letter-spacing:0.1em;color:#7C8BC9;margin:0 0 4px;}
+  @media(min-width:768px){.home-grid{grid-template-columns:1fr 1fr;position:relative;} .home-spine{position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,#D5CFBC,transparent);}}
+  .eyebrow{font-family:'Noto Serif KR',serif;font-size:11px;letter-spacing:0.1em;color:#9A9684;margin:0 0 4px;}
   .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
   .cal-nav{display:flex;gap:4px;}
-  .cal-nav button{width:44px;height:44px;border-radius:999px;border:none;background:none;cursor:pointer;color:#4A5578;font-size:15px;}
+  .cal-nav button{width:44px;height:44px;border-radius:999px;border:none;background:none;cursor:pointer;color:#5A584C;font-size:15px;}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;}
-  .cal-wd{font-size:12px;font-weight:600;padding:4px 0;color:#6A7392;}
+  .cal-wd{font-size:12px;font-weight:600;padding:4px 0;color:#7A7769;}
   .cal-wd.sun{color:#C97B6B;}
   .cal-cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;background:none;border:none;cursor:default;color:var(--text);}
   .cal-cell.has{cursor:pointer;font-weight:700;}
   .cal-cell.today{background:var(--paper-border);}
   .cal-cell.selected{background:var(--brass);color:#fff;}
   .cal-dot{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--brass);}
-  .warn{font-size:12px;color:#6A7392;margin-top:8px;line-height:1.6;}
-  a.ylink{color:#3347C4;word-break:break-all;}
+  .warn{font-size:12px;color:#7A7769;margin-top:8px;line-height:1.6;}
+  a.ylink{color:#17695F;word-break:break-all;}
   a.ylink.dark{color:var(--brass);}
   .bulkbox{margin-bottom:14px;border:1px dashed var(--brass);border-radius:10px;}
   .bulkbox summary{cursor:pointer;padding:8px 12px;font-size:12px;font-weight:700;color:var(--brass-dark);list-style:none;}
@@ -140,6 +139,7 @@
   .p-top .meta .d{font-size:11px;color:#8A96A6;}
   .p-top .meta .t{font-weight:700;color:#F1EDE4;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .p-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .p-actions .btn-brass{background:#1F8A7D;}
   .p-actions button{border:none;border-radius:8px;font-size:12px;font-weight:700;padding:7px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
   .p-note{font-size:11px;text-align:center;padding:6px 16px;background:#1B2430;color:#6B7688;}
   .p-body{flex:1;display:flex;overflow:hidden;position:relative;min-height:0;}
@@ -189,7 +189,7 @@
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
   #present.focus .p-touchzone{display:block;}
   /* login screen */
-  #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#DDE6FF,#F3F6FD);z-index:500;overflow:auto;}
+  #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#F3F1E8,#FBFAF5);z-index:500;overflow:auto;}
   .login-card{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:30px 24px;box-shadow:var(--shadow);}
   .login-card input{width:100%;margin-bottom:10px;}
   .code-input{text-align:center;font-size:26px !important;letter-spacing:.3em;font-weight:700;text-transform:uppercase;}
@@ -280,6 +280,8 @@
     <button class="p-tool-btn" id="p-tool-hl">🖍 형광펜</button>
     <button class="p-tool-btn" id="p-tool-eraser">🧽 지우개</button>
     <div class="p-tool-sep"></div>
+    <button class="p-tool-btn on" id="p-tool-mode">👥 필기 공유</button>
+    <div class="p-tool-sep"></div>
     <button class="p-tool-btn" id="p-tool-undo">↶ 되돌리기</button>
     <button class="p-tool-btn" id="p-tool-clear">전체지움</button>
     <button class="p-tool-btn" id="p-tool-done" style="background:var(--brass);color:#fff;border-color:var(--brass);">완료</button>
@@ -293,6 +295,7 @@
       <button class="btn-brass" id="p-pdf">⬇ PDF 인쇄</button>
       <button style="background:#3A465A;color:#F1EDE4;" id="p-txt">⬇ 가사 TXT</button>
       <button style="background:#3A465A;color:#F1EDE4;" id="p-fit">🔍 원본크기</button>
+      <button style="background:#3A465A;color:#F1EDE4;" id="p-mode">👥 필기 공유</button>
       <button style="background:#3A465A;color:#F1EDE4;" id="p-draw">✏️ 필기</button>
       <button style="background:#3A465A;color:#F1EDE4;" id="p-focus">⤢ 전체로 보기</button>
       <button style="background:#B5533C;color:#fff;" id="p-close">✕</button>
@@ -489,6 +492,8 @@ function downloadTextFile(filename, text){
 
 // ---------- state ----------
 const now0 = new Date();
+let myAnn = {};            // my private handwriting: "type:keyId" -> { imageId: strokes }
+let noteMode = localStorage.getItem("wd_notemode") === "mine" ? "mine" : "shared";
 let state = {
   tab: "home",
   setlists: [], scores: {}, lyrics: {}, hymnScores: {}, hymnLyrics: {},
@@ -535,6 +540,7 @@ async function api(path, options){
 function buildServerMap(){
   const map = {};
   map["setlists"] = state.setlists;
+  map["personal:ann"] = myAnn;   // stored per member, never shared
   map["lyrics"] = state.lyrics;
   map["hymnLyrics"] = state.hymnLyrics;
 
@@ -605,6 +611,7 @@ async function loadAll(){
   const { data } = await api("/api/data");
   lastSaved = {};
   Object.entries(data).forEach(([k, v]) => { lastSaved[k] = JSON.stringify(v); });
+  myAnn = data["personal:ann"] && typeof data["personal:ann"] === "object" ? data["personal:ann"] : {};
 
   state.setlists = Array.isArray(data.setlists) ? data.setlists : [];
   state.lyrics = data.lyrics && typeof data.lyrics === "object" ? data.lyrics : {};
@@ -738,7 +745,7 @@ async function submitAuth(){
 async function doLogout(){
   await fetch("/api/auth", { method: "DELETE" });
   state.setlists = []; state.scores = {}; state.lyrics = {};
-  state.hymnScores = {}; state.hymnLyrics = {};
+  state.hymnScores = {}; state.hymnLyrics = {}; myAnn = {};
   lastSaved = {}; pendingDirty = false;
   currentUser = "";
   closeSheets();
@@ -832,7 +839,7 @@ function renderHome(){
   if(thisWeek){
     leftHtml = setlistCardHtml(thisWeek, true) + presentBtnHtml(thisWeek, scoreCountFor(thisWeek), totalFor(thisWeek));
   } else if(nextEntry){
-    leftHtml = `<p style="font-size:13px;color:#6A7392;margin-bottom:12px;">이번주 등록된 콘티가 없어요. 다음 콘티를 보여드릴게요.</p>` + setlistCardHtml(nextEntry,false) + presentBtnHtml(nextEntry, scoreCountFor(nextEntry), totalFor(nextEntry));
+    leftHtml = `<p style="font-size:13px;color:#7A7769;margin-bottom:12px;">이번주 등록된 콘티가 없어요. 다음 콘티를 보여드릴게요.</p>` + setlistCardHtml(nextEntry,false) + presentBtnHtml(nextEntry, scoreCountFor(nextEntry), totalFor(nextEntry));
   } else {
     leftHtml = emptyHtml("🎼","등록된 콘티가 없어요","콘티 탭에서 새 콘티를 추가해보세요");
   }
@@ -878,18 +885,18 @@ function setlistCardHtml(entry, highlight, compact){
   const decisions = entry.decisions || [];
   const yts = entry.youtubeLinks || [];
   const cls = highlight ? "card dark" : "card";
-  const sub = highlight ? "#DCE3FF" : "#7C8BC9";
-  const txt = highlight ? "#FFFFFF" : "#1C2340";
+  const sub = highlight ? "#17695F" : "#9A9684";
+  const txt = highlight ? "#1D1D1B" : "#1D1D1B";
   let html = `<div class="${cls}"><p style="font-size:12px;font-weight:600;color:${sub};margin:0 0 8px;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>`;
   html += `<ol class="numlist">${entry.songs.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span style="font-weight:500;">${esc(s)}</span></li>`).join("")}</ol>`;
   if(hymns.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(23,105,95,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(decisions.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(23,105,95,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(yts.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(23,105,95,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol></div>`;
   }
   html += `</div>`;
   return html;
@@ -936,7 +943,7 @@ function renderContee(){
           const hymns=entry.hymns||[]; const decisions=entry.decisions||[]; const yts=entry.youtubeLinks||[];
           return `<div class="card">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <p style="font-size:12px;font-weight:600;color:#7C8BC9;margin:0;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>
+              <p style="font-size:12px;font-weight:600;color:#9A9684;margin:0;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>
               <span style="display:flex;gap:4px;">
                 <button class="icon-btn" data-edit-entry="${entry.id}">✎ 수정</button>
                 <button class="icon-btn" data-del-entry="${entry.id}" style="${confirming?'background:#B5533C;color:#fff;':''}">🗑 ${confirming?'확인':'삭제'}</button>
@@ -1029,8 +1036,8 @@ function renderScore(){
             ${renaming ? `
               <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
                 <input type="text" id="rename-input" value="${esc(item.title)}" style="flex:1;min-width:0;" />
-                <button class="icon-btn" data-rename-commit="${esc(item.title)}" style="background:#1C2340;color:#F1EDE4;">✓</button>
-                <button class="icon-btn" data-rename-cancel="1" style="background:#E3E9F5;">✕</button>
+                <button class="icon-btn" data-rename-commit="${esc(item.title)}" style="background:#1D1D1B;color:#F1EDE4;">✓</button>
+                <button class="icon-btn" data-rename-cancel="1" style="background:#ECE8DC;">✕</button>
               </div>
             ` : `
               <button class="acc-title-btn" data-toggle-score="${esc(item.title)}">
@@ -1042,7 +1049,7 @@ function renderScore(){
               <button class="icon-btn" data-del-score="${esc(item.title)}" style="${confirming?'background:#B5533C;color:#fff;':''}">🗑${confirming?' 확인':''}</button>
             </span>
           </div>
-          <div style="padding:0 16px 4px;background:${isOpen?'#F0F4FC':'#FFFFFF'};font-size:11px;color:#6A7392;">${item.count}회</div>
+          <div style="padding:0 16px 4px;background:${isOpen?'#F6F4EC':'#FFFFFF'};font-size:11px;color:#7A7769;">${item.count}회</div>
           ${isOpen ? `
           <div class="acc-body">
             <label class="sub-label">송폼 / 조 표시</label>
@@ -1091,14 +1098,14 @@ function renderLyrics(){
             ${renaming ? `
               <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
                 <input type="text" id="lyrics-rename-input" value="${esc(item.title)}" style="flex:1;min-width:0;" />
-                <button class="icon-btn" data-lyrics-rename-commit="${esc(item.title)}" style="background:#1C2340;color:#F1EDE4;">✓</button>
-                <button class="icon-btn" data-lyrics-rename-cancel="1" style="background:#E3E9F5;">✕</button>
+                <button class="icon-btn" data-lyrics-rename-commit="${esc(item.title)}" style="background:#1D1D1B;color:#F1EDE4;">✓</button>
+                <button class="icon-btn" data-lyrics-rename-cancel="1" style="background:#ECE8DC;">✕</button>
               </div>
             ` : `
               <button class="acc-title-btn" data-toggle-lyrics="${esc(item.title)}"><span>${isOpen?'▾':'▸'}</span><span class="t">${esc(item.title)}</span></button>
             `}
             <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              ${item.text.trim()==="" ? `<span class="acc-badge" style="background:#E3E9F5;color:#6A7392;">미작성</span>`:""}
+              ${item.text.trim()==="" ? `<span class="acc-badge" style="background:#ECE8DC;color:#7A7769;">미작성</span>`:""}
               ${!renaming ? `<button class="icon-btn" data-lyrics-rename-start="${esc(item.title)}" title="제목 수정">✎</button>`:""}
             </span>
           </div>
@@ -1144,7 +1151,7 @@ function renderHymn(){
               ${item.num?`<span class="acc-badge">${item.num}장</span>`:""}
               <span class="t">${esc(item.title)}</span>
             </span>
-            <span style="font-size:11px;color:#6A7392;flex-shrink:0;">${rec.images.length?`🖼${rec.images.length}`:''}</span>
+            <span style="font-size:11px;color:#7A7769;flex-shrink:0;">${rec.images.length?`🖼${rec.images.length}`:''}</span>
           </button>
           ${isOpen?`
           <div class="acc-body">
@@ -1642,7 +1649,7 @@ function exportStatsExcel(){
 <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
 <x:Name>찬양통계</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
 </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
-<style>td,th{border:1px solid #999;padding:4px;font-family:'Malgun Gothic',sans-serif;} th{background:#F0F4FC;font-weight:bold;} .t{mso-number-format:"\@";}</style>
+<style>td,th{border:1px solid #999;padding:4px;font-family:'Malgun Gothic',sans-serif;} th{background:#F6F4EC;font-weight:bold;} .t{mso-number-format:"\@";}</style>
 </head><body>
 <h3>찬양 사용 통계 — ${escapeHtmlStr(periodLabel)}</h3>
 <table>
@@ -1800,20 +1807,48 @@ const draw = { active:false, tool:"pen", color:"#E02B2B", drawingNow:false, cur:
 let fullSize = false;   // false = fit the whole score on screen, true = fill width and scroll
 
 function annStoreFor(type){ return type==="hymn" ? state.hymnScores : state.scores; }
+function myKey(page){
+  const rec = annStoreFor(page.type)[page.title];
+  return rec && rec.keyId ? page.type + ":" + rec.keyId : null;
+}
+// the layer being edited: team-shared handwriting, or my private notes
 function getStrokes(page){
   if (!page || !page.im) return [];
+  if (noteMode === "mine") { const k = myKey(page); return (k && myAnn[k] && myAnn[k][page.im.id]) || []; }
   const rec = annStoreFor(page.type)[page.title];
   if (!rec || !rec.ann) return [];
   return rec.ann[page.im.id] || [];
+}
+// what is drawn on screen: shared marks, plus my private notes on top in 개인노트 mode
+function shownStrokes(page){
+  if (noteMode !== "mine") return getStrokes(page);
+  const rec = annStoreFor(page.type)[page.title];
+  const shared = (rec && rec.ann && page.im && rec.ann[page.im.id]) || [];
+  return shared.concat(getStrokes(page));
 }
 function setStrokes(page, strokes){
   const store = annStoreFor(page.type);
   if (!store[page.title]) store[page.title] = { keyId: uid(), images: [], songForm: "" };
   const rec = store[page.title];
-  if (!rec.ann) rec.ann = {};
-  if (strokes.length) rec.ann[page.im.id] = strokes;
-  else delete rec.ann[page.im.id];
+  if (!rec.keyId) rec.keyId = uid();
+  if (noteMode === "mine") {
+    const k = myKey(page);
+    if (!myAnn[k]) myAnn[k] = {};
+    if (strokes.length) myAnn[k][page.im.id] = strokes; else delete myAnn[k][page.im.id];
+  } else {
+    if (!rec.ann) rec.ann = {};
+    if (strokes.length) rec.ann[page.im.id] = strokes; else delete rec.ann[page.im.id];
+  }
   scheduleSave();
+}
+function setNoteMode(m){
+  noteMode = m;
+  localStorage.setItem("wd_notemode", m);
+  const label = m === "mine" ? "🔒 개인노트" : "👥 필기 공유";
+  ["p-mode", "p-tool-mode"].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = label; });
+  if (!state.present) return;
+  const page = currentPage();
+  if (page && page.im) syncCanvas(page);
 }
 
 function strokeStyle(ctx, st, scale){
@@ -1892,7 +1927,7 @@ function syncCanvas(page, attempt){
   const ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, rect.width, rect.height);
-  paintStrokes(ctx, getStrokes(page), rect.width, rect.height);
+  paintStrokes(ctx, shownStrokes(page), rect.width, rect.height);
   bindCanvas(cv, page);
 }
 
@@ -1939,7 +1974,7 @@ function bindCanvas(cv, page){
     const ctx = cv.getContext("2d");
     const st = { t: draw.tool === "hl" ? "hl" : "pen", c: draw.color, p: draw.pts };
     ctx.clearRect(0, 0, rect.width, rect.height);
-    paintStrokes(ctx, getStrokes(page).concat([st]), rect.width, rect.height);
+    paintStrokes(ctx, shownStrokes(page).concat([st]), rect.width, rect.height);
   };
   const end = (ev) => {
     if (!draw.active || !draw.drawingNow) return;
@@ -1997,10 +2032,14 @@ document.getElementById("p-tool-undo").onclick = () => {
 document.getElementById("p-tool-clear").onclick = () => {
   const page = currentPage();
   if (!page || !page.im) return;
-  if (!confirm("이 악보의 필기를 모두 지울까요?")) return;
+  if (!confirm(noteMode === "mine" ? "이 악보의 내 개인노트를 모두 지울까요?" : "이 악보의 공유 필기를 모두 지울까요? (팀 모두에게서 지워져요)")) return;
   setStrokes(page, []);
   syncCanvas(page);
 };
+const toggleMode = () => setNoteMode(noteMode === "mine" ? "shared" : "mine");
+document.getElementById("p-mode").onclick = toggleMode;
+document.getElementById("p-tool-mode").onclick = toggleMode;
+setNoteMode(noteMode);
 document.getElementById("p-tool-done").onclick = () => setDrawMode(false);
 document.getElementById("p-fit").onclick = () => {
   fullSize = !fullSize;

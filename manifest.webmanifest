@@ -3,8 +3,8 @@
   "short_name": "찬양 콘티",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#EEF3FD",
-  "theme_color": "#EEF3FD",
+  "background_color": "#FBFAF5",
+  "theme_color": "#FBFAF5",
   "description": "주일 찬양 콘티, 악보, 가사, 찬송가 관리 대시보드",
   "icons": [
     {
