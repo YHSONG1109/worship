@@ -312,10 +312,8 @@
     <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요? · 이콘뭐</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
-      <button class="bell" id="open-bell" aria-label="알림">🔔<span class="badge" id="bell-badge"></span></button>
-      <div class="avatar" id="my-avatar" aria-hidden="true"></div>
+      <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
     </div>
-    <button class="menu-btn" id="open-menu" aria-label="메뉴"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </header>
   <div class="layout">
     <nav id="tabs" aria-label="메뉴"></nav>
@@ -328,24 +326,6 @@
   <div id="bell-body"></div>
   <button class="btn btn-light" id="bell-perm" style="display:none;">🔔 폰 알림 허용하기</button>
   <button class="btn btn-brass" id="bell-chat">💬 메신저 열기</button>
-</div></div>
-
-<div class="sheet" id="sheet-menu"><div class="sheet-card">
-  <h3>메뉴</h3>
-  <p class="user-chip" id="user-chip"></p>
-  <button class="btn btn-light" id="refresh-btn">↻ 새로고침 (다른 사람이 고친 내용 받기)</button>
-  <button class="btn btn-light" id="backup-export">⬇ 백업 저장</button>
-  <button class="btn btn-light" id="backup-import-btn">⬆ 백업 불러오기</button>
-  <input type="file" id="backup-import-file" accept=".json,application/json" style="display:none;" />
-  <button class="btn btn-brass" id="open-team" style="display:none;">🔑 초대코드 · 팀원 관리</button>
-  <button class="btn btn-light" id="logout-btn">로그아웃</button>
-  <button class="btn btn-light" data-close style="justify-content:center;">닫기</button>
-</div></div>
-
-<div class="sheet" id="sheet-team"><div class="sheet-card">
-  <h3>초대코드 · 팀원 관리</h3>
-  <div id="team-body"><p class="warn">불러오는 중...</p></div>
-  <button class="btn btn-light" data-close style="justify-content:center;margin-top:12px;">닫기</button>
 </div></div>
 
 <div class="mini" id="mini"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div>
@@ -784,11 +764,7 @@ function showApp(b){
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("app-screen").style.display = "block";
   document.getElementById("team-title").textContent = teamName || "찬양팀";
-  document.getElementById("user-chip").textContent = myEmoji() + " " + currentUser + (currentPart ? " · " + currentPart : "") + (isOwner ? " · 관리자" : "");
-  document.getElementById("my-avatar").textContent = myEmoji();
-  document.getElementById("backup-import-btn").style.display = isOwner ? "" : "none";
   startChat();
-  document.getElementById("open-team").style.display = isOwner ? "" : "none";
 }
 function renderLogin(){
   const m = loginMode;
@@ -912,12 +888,14 @@ function render(){
   else if(state.tab==="lyrics") content.innerHTML=renderLyrics();
   else if(state.tab==="hymn") content.innerHTML=renderHymn();
   else if(state.tab==="stats") content.innerHTML=renderStats();
+  else if(state.tab==="admin"){ content.innerHTML=`<p class="eyebrow">ADMIN</p><h2 class="section-title">관리자</h2><h3 style="margin:14px 0 8px;">초대코드 · 팀원</h3><div id="team-body"><p class="warn">불러오는 중...</p></div>${profileFooter()}`; loadTeam(); return; }
   else if(state.tab==="chat"){ content.innerHTML=renderChat(); bindChat(); return; }
   bindContentEvents();
 }
-const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["lyrics","📄","가사"],["hymn","📖","찬송가"],["stats","📊","통계"],["chat","💬","메신저"]];
+const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["stats","📊","통계"],["admin","🔑","관리자"]];
 // the leader (who made the invite codes) sees everything; invited members only see these three
 const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => ["home","score","chat"].includes(t[0]));
+const profileFooter = () => `<p class="warn" style="margin:24px 0 0;text-align:center;">${esc(currentUser)}${currentPart ? " · " + esc(currentPart) : ""}${isOwner ? " · 관리자" : ""} · <button class="linkbtn" data-logout>로그아웃</button></p>`;
 function renderTabs(){
   document.getElementById("tabs").innerHTML = visibleTabs().map(([id,icon,label])=>
     `<button class="tab-btn ${state.tab===id?'active':''}" data-tab="${id}"><span class="ic">${icon}</span><span>${label}</span>${id==="chat"&&chat.unread.length?`<i class="dot"></i>`:""}</button>`
@@ -992,7 +970,7 @@ function renderHome(){
       </div>
       ${selEntry ? `<div style="margin-top:16px;">${setlistCardHtml(selEntry,false,true)}${presentBtnHtml(selEntry, scoreCountFor(selEntry), totalFor(selEntry))}</div>` : ""}
     </div>
-  </div>`;
+  </div>${profileFooter()}`;
 }
 function presentBtnHtml(entry, have, total){
   return `<div style="display:flex;gap:8px;margin-top:10px;">
@@ -2270,49 +2248,6 @@ document.getElementById("present").addEventListener("touchend",(e)=>{
   touchStartX=null;
 });
 
-// ---------- manual backup (export/import) ----------
-function exportBackup(){
-  const data = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    setlists: state.setlists,
-    scores: state.scores,
-    lyrics: state.lyrics,
-    hymnScores: state.hymnScores,
-    hymnLyrics: state.hymnLyrics,
-  };
-  downloadTextFile(`worship-dashboard-backup-${toISO(new Date())}.json`, JSON.stringify(data));
-}
-function importBackupFile(file){
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    let data;
-    try { data = JSON.parse(e.target.result); }
-    catch (err) { alert("백업 파일을 읽을 수 없어요. 파일이 손상되었거나 형식이 맞지 않아요."); return; }
-    if (!data || typeof data !== "object") { alert("올바른 백업 파일이 아니에요."); return; }
-    if (!confirm("백업을 불러오면 서버의 기존 데이터를 덮어써요. 모든 기기에 반영됩니다. 계속할까요?")) return;
-    state.setlists = Array.isArray(data.setlists) ? data.setlists : [];
-    state.scores = (data.scores && typeof data.scores === "object") ? data.scores : {};
-    Object.values(state.scores).forEach(r => { if (!r.keyId) r.keyId = uid(); });
-    state.lyrics = (data.lyrics && typeof data.lyrics === "object") ? data.lyrics : {};
-    state.hymnScores = (data.hymnScores && typeof data.hymnScores === "object") ? data.hymnScores : {};
-    Object.values(state.hymnScores).forEach(r => { if (!r.keyId) r.keyId = uid(); });
-    state.hymnLyrics = (data.hymnLyrics && typeof data.hymnLyrics === "object") ? data.hymnLyrics : {};
-    scheduleSave();
-    render();
-    alert("백업을 불러왔어요.");
-  };
-  reader.onerror = () => alert("파일을 읽는 중 오류가 발생했어요.");
-  reader.readAsText(file, "utf-8");
-}
-document.getElementById("backup-export").onclick = exportBackup;
-document.getElementById("backup-import-btn").onclick = () => document.getElementById("backup-import-file").click();
-document.getElementById("backup-import-file").onchange = (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (file) importBackupFile(file);
-  e.target.value = "";
-};
-
 // Tells the user which deployment step is still missing, instead of a raw DB error.
 async function checkSetup(){
   const el = document.getElementById("setup-note");
@@ -2434,22 +2369,18 @@ window.addEventListener("focus", () => { if (isAuthed) pollChat(); });
 // ---------- init ----------
 document.getElementById("login-btn").onclick = submitAuth;
 document.getElementById("lg-switch").onclick = () => { loginMode = loginMode === "owner" ? "join" : "owner"; renderLogin(); };
-document.getElementById("logout-btn").onclick = doLogout;
-document.getElementById("refresh-btn").onclick = () => { closeSheets(); refreshFromServer(); };
-document.getElementById("open-menu").onclick = () => openSheet("sheet-menu");
-document.getElementById("open-team").onclick = () => { openSheet("sheet-team"); loadTeam(); };
 document.querySelectorAll(".sheet").forEach(sh => sh.addEventListener("click", (e) => {
   if (e.target === sh || e.target.closest("[data-close]")) sh.classList.remove("open");
 }));
-document.getElementById("sheet-team").addEventListener("click", (e) => {
+document.getElementById("content").addEventListener("click", (e) => {
+  if (state.tab !== "admin") return;
   const t = e.target.closest("button"); if (!t) return;
   if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
   else if (t.dataset.share) shareInvite(t.dataset.share);
   else if (t.dataset.revoke) { if (confirm("이 코드를 중지할까요? 이미 들어온 팀원은 그대로예요.")) loadTeam({ action: "revoke", code: t.dataset.revoke }); }
   else if (t.dataset.remove) { if (confirm(t.dataset.name + "님을 내보낼까요? 이 기기에서는 다시 코드를 입력해야 들어와요.")) loadTeam({ action: "remove", id: Number(t.dataset.remove) }); }
 });
-// the backup buttons live inside the menu sheet; close it when one is used
-["backup-export", "backup-import-btn"].forEach(id => document.getElementById(id).addEventListener("click", closeSheets));
+document.getElementById("content").addEventListener("click", (e) => { if (e.target.closest("[data-logout]")) doLogout(); });
 
 // ---------- 듣기 (YouTube player) ----------
 // Plays the setlist's YouTube links through the official embedded player.
