@@ -997,7 +997,7 @@ function setlistCardHtml(entry, highlight, compact){
     html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(yts.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">▶ 찬양 듣기 (${yts.filter(u=>ytId(u)).length}곡)</button></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">${listenLabel(yts)}</button></div>`;
   }
   html += `</div>`;
   return html;
@@ -1053,7 +1053,7 @@ function renderContee(){
             <ol class="numlist">${entry.songs.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol>
             ${hymns.length?`<div class="divider-dash"><p class="sub-label">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`:""}
             ${decisions.length?`<div class="divider-dash"><p class="sub-label">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`:""}
-            ${yts.length?`<div class="divider-dash"><p class="sub-label">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num">${i+1}</span><a class="ylink" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">▶ 찬양 듣기 (${yts.filter(u=>ytId(u)).length}곡)</button></div>`:""}
+            ${yts.length?`<div class="divider-dash"><p class="sub-label">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num">${i+1}</span><a class="ylink" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">${listenLabel(yts)}</button></div>`:""}
           </div>`;
         }).join("")}
       </div>`}
@@ -2410,6 +2410,34 @@ function ytId(u){
     return /^[\w-]{11}$/.test(id || "") ? id : null;
   } catch (e) { return null; }
 }
+// a youtube.com/playlist?list=... link (not a single video)
+function ytListId(u){
+  try {
+    const x = new URL(String(u).trim());
+    if (x.hostname.replace(/^(www|m|music)\./, "") !== "youtube.com" || x.pathname !== "/playlist") return null;
+    const l = x.searchParams.get("list") || "";
+    return /^[\w-]{10,}$/.test(l) ? l : null;
+  } catch (e) { return null; }
+}
+const listenLabel = (yts) => {
+  const v = yts.filter(u => ytId(u)).length, l = yts.filter(u => ytListId(u)).length;
+  return `▶ 찬양 듣기 (${v ? v + "곡" : ""}${v && l ? " + " : ""}${l ? "재생목록" : ""})`;
+};
+// The embed API can't list a playlist without an API key, so cue it in the player and read the ids back.
+// shortcut: gives up after ~10s (private/empty lists), a same-list re-cue may return the old ids at once.
+async function expandList(list){
+  if (!yt.p) {
+    await new Promise(ok => { yt.p = new YT.Player("yt-box", {
+      playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1, listType: "playlist", list },
+      events: { onReady: ok, onStateChange: onYtState, onError: onYtError } }); });
+  } else { yt.p.cuePlaylist({ listType: "playlist", list }); await new Promise(r => setTimeout(r, 700)); }
+  for (let n = 0; n < 40; n++) {
+    const a = yt.p.getPlaylist && yt.p.getPlaylist();
+    if (a && a.length) return a;
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return [];
+}
 function ytApi(){
   if (window.YT && YT.Player) return Promise.resolve();
   if (!yt.api) yt.api = new Promise((ok, no) => {
@@ -2426,13 +2454,22 @@ const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s /
 async function startEntry(entryId){
   const e = state.setlists.find(x => String(x.id) === String(entryId));
   if (!e) return;
-  const q = [];
-  (e.youtubeLinks || []).forEach(u => { const id = ytId(u); if (id) q.push({ id, url: u }); });
-  if (!q.length) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 링크만 지원해요)"); return; }
-  yt.q = q; yt.label = e.date + " 콘티"; yt.errs = 0;
+  const links = e.youtubeLinks || [];
+  if (!links.some(u => ytId(u) || ytListId(u))) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 또는 재생목록 링크만 지원해요)"); return; }
+  yt.q = []; yt.label = e.date + " 콘티"; yt.errs = 0;
   document.body.classList.add("has-player");
   $("np").classList.add("open"); $("np").classList.remove("showq");
+  $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중...";
   try { await ytApi(); } catch (err) { alert(err.message); return; }
+  // links keep the order they were pasted in; a playlist link expands in place
+  const q = [];
+  for (const u of links) {
+    const id = ytId(u), list = id ? null : ytListId(u);
+    if (id) q.push({ id, url: u });
+    else if (list) (await expandList(list)).forEach(v => q.push({ id: v, url: "https://www.youtube.com/watch?v=" + v }));
+  }
+  if (!q.length) { alert("재생목록을 불러오지 못했어요. 비공개 재생목록이거나 인터넷 문제일 수 있어요."); $("np").classList.remove("open"); document.body.classList.remove("has-player"); return; }
+  yt.q = q;
   playAt(0);
 }
 function metaOf(t){
@@ -2464,6 +2501,7 @@ function onYtState(e){
 }
 function onYtError(){
   const t = yt.q[yt.i];
+  if (!t) return;   // error while a playlist is still being read
   t.bad = true; t.title = (t.title || "재생할 수 없는 영상") + " (삽입 제한)";
   paintPlayer();
   if (++yt.errs < yt.q.length) setTimeout(() => step(1, true), 1200);
