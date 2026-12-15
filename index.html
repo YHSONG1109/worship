@@ -134,24 +134,24 @@
   .bulkbox summary::-webkit-details-marker{display:none;}
   .bulkbox .inner{padding:0 12px 12px;}
   /* presentation modal */
-  #present{position:fixed;inset:0;background:#141A24;z-index:999;display:none;flex-direction:column;}
+  #present{position:fixed;inset:0;background:#FFFBEA;z-index:999;display:none;flex-direction:column;}
   #present.open{display:flex;}
-  .p-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;background:#1B2430;border-bottom:1px solid #3A465A;flex-wrap:wrap;}
+  .p-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;background:#FFFFFF;border-bottom:1px solid #E9E2C8;flex-wrap:wrap;}
   .p-top .meta p{margin:0;}
-  .p-top .meta .d{font-size:11px;color:#8A96A6;}
-  .p-top .meta .t{font-weight:700;color:#F1EDE4;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .p-top .meta .d{font-size:11px;color:#7B7B7B;}
+  .p-top .meta .t{font-weight:700;color:#333333;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .p-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .p-actions .btn-brass{background:#F5B800;color:#222;}
   .p-actions button{border:none;border-radius:8px;font-size:12px;font-weight:700;padding:7px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
-  .p-note{font-size:11px;text-align:center;padding:6px 16px;background:#1B2430;color:#6B7688;}
+  .p-note{font-size:11px;text-align:center;padding:6px 16px;background:#FFFFFF;color:#8A8A8A;}
   .p-body{flex:1;display:flex;overflow:hidden;position:relative;min-height:0;}
   .p-nav{width:48px;flex-shrink:0;background:none;border:none;color:var(--brass);font-size:26px;cursor:pointer;}
   .p-nav:disabled{opacity:0.2;}
   .p-content{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;min-height:0;}
   .p-content .inner{max-width:900px;margin:0 auto;width:100%;display:flex;flex-direction:column;flex:1;min-height:0;}
-  #p-songform{width:100%;border-radius:12px;padding:12px 14px;font-size:20px;font-weight:600;letter-spacing:.02em;line-height:1.45;margin-bottom:12px;background:#232D3D;border:1px solid #3A465A;color:#F1EDE4;flex-shrink:0;}
-  #p-songform::placeholder{font-size:15px;font-weight:400;color:#7A8598;}
-  .p-noimg{border-radius:12px;padding:40px;text-align:center;background:#232D3D;border:1px dashed #3A465A;color:#8A96A6;}
+  #p-songform{width:100%;border-radius:12px;padding:12px 14px;font-size:20px;font-weight:600;letter-spacing:.02em;line-height:1.45;margin-bottom:12px;background:#FFFFFF;border:1px solid #E9E2C8;color:#333333;flex-shrink:0;}
+  #p-songform::placeholder{font-size:15px;font-weight:400;color:#A09A86;}
+  .p-noimg{border-radius:12px;padding:40px;text-align:center;background:#FFFFFF;border:1px dashed #E9E2C8;color:#7B7B7B;}
   #p-imgwrap{flex:1;min-height:0;display:flex;}
   .p-imgs{flex:1;min-height:0;display:flex;}
   .p-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;line-height:0;}
@@ -166,27 +166,27 @@
   #present.drawing .p-touchzone{display:none !important;}
   #present.drawing #p-canvas{cursor:crosshair;}
   .p-tools{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 16px);z-index:40;
-    background:rgba(27,36,48,.97);border:1px solid #3A465A;border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.55);
+    background:rgba(255,255,255,.97);border:1px solid #E9E2C8;border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(70,60,20,.22);
     align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);}
   #present.drawing .p-tools{display:flex;}
   #present.drawing .p-exit{display:none !important;}
   .p-swatch{width:30px;height:30px;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;flex-shrink:0;}
-  .p-swatch.on{border-color:#fff;transform:scale(1.12);}
-  .p-tool-btn{background:#2C3A4D;color:#F1EDE4;border:1px solid #3A465A;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .p-swatch.on{border-color:#333;transform:scale(1.12);}
+  .p-tool-btn{background:#F3EEDD;color:#333333;border:1px solid #E9E2C8;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
   .p-tool-btn.on{background:var(--brass);color:#222;border-color:var(--brass);}
-  .p-tool-sep{width:1px;height:24px;background:#3A465A;flex-shrink:0;}
-  .p-dots{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#1B2430;flex-wrap:wrap;}
-  .p-dots button{border:none;border-radius:999px;background:#3A465A;cursor:pointer;padding:0;}
+  .p-tool-sep{width:1px;height:24px;background:#E9E2C8;flex-shrink:0;}
+  .p-dots{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#FFFFFF;flex-wrap:wrap;}
+  .p-dots button{border:none;border-radius:999px;background:#E9E2C8;cursor:pointer;padding:0;}
   .p-dots button.on{background:var(--brass);}
   #present.focus .p-top,#present.focus .p-note,#present.focus .p-dots,#present.focus .p-nav{display:none;}
   #present.focus .p-exit{display:flex !important;}
   /* close button lives at the BOTTOM, where there's empty space, so it never covers the score */
-  .p-exit{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);right:calc(env(safe-area-inset-right, 0px) + 20px);width:52px;height:52px;border-radius:999px;background:rgba(35,45,61,.94);color:#F1EDE4;border:1px solid #3A465A;z-index:30;align-items:center;justify-content:center;cursor:pointer;font-size:22px;box-shadow:0 4px 16px rgba(0,0,0,.5);}
+  .p-exit{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);right:calc(env(safe-area-inset-right, 0px) + 20px);width:52px;height:52px;border-radius:999px;background:rgba(255,255,255,.96);color:#333333;border:1px solid #E9E2C8;z-index:30;align-items:center;justify-content:center;cursor:pointer;font-size:22px;box-shadow:0 4px 16px rgba(0,0,0,.5);}
   /* in focus mode the score sits vertically centred, clear of the notch */
   #present.focus .p-content{padding:calc(env(safe-area-inset-top, 0px) + 12px) 14px calc(env(safe-area-inset-bottom, 0px) + 76px);}
   #present.focus #p-songform{margin-bottom:10px;}
   #present.focus .p-page-label{display:block;}
-  .p-page-label{display:none;text-align:center;font-size:12px;color:#8A96A6;margin-bottom:10px;}
+  .p-page-label{display:none;text-align:center;font-size:12px;color:#7B7B7B;margin-bottom:10px;}
   /* tap zones only exist in focus mode, and always sit BELOW the exit button */
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
   #present.focus .p-touchzone{display:block;}
@@ -217,10 +217,12 @@
   .np-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
   .np-top .sub{font-size:13px;color:var(--muted);text-align:center;flex:1;}
   .np-top a{font-size:12px;font-weight:700;color:var(--brass-dark);text-decoration:none;padding:10px 4px;min-height:44px;display:inline-flex;align-items:center;}
-  #np-cover{margin:14px 0 18px;aspect-ratio:1;border-radius:26px;overflow:hidden;background:#000;position:relative;box-shadow:0 16px 40px rgba(70,60,20,.22);}
+  #np-mid{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:12px 0;}
+  #np-cover{margin:0 auto;width:100%;max-width:min(100%,46vh);aspect-ratio:1;border-radius:26px;overflow:hidden;background:#000;position:relative;box-shadow:0 16px 40px rgba(70,60,20,.22);}
   #np-cover iframe{position:absolute;top:0;left:50%;height:100%;width:177.78%;transform:translateX(-50%);border:0;}
-  .np.showq #np-cover{width:96px;margin:10px 0;border-radius:18px;}
-  #np-list{display:none;list-style:none;margin:14px 0;padding:0;}
+  .np.showq #np-cover{width:96px;margin:0;border-radius:18px;}
+  .np.showq #np-mid{justify-content:flex-start;}
+  #np-list{display:none;list-style:none;margin:14px 0;padding:0;overflow:auto;}
   .np.showq #np-list{display:block;}
   #np-list li{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;cursor:pointer;min-height:60px;}
   #np-list li.cur{background:#fff;box-shadow:var(--shadow);}
@@ -231,7 +233,7 @@
   #np-seek{width:100%;margin:16px 0 0;accent-color:#F5B800;height:28px;}
   .np-time{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);}
   .np-ctl{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;}
-  .np-foot{display:flex;justify-content:center;margin-top:auto;padding-top:10px;}
+  .np-foot{display:flex;justify-content:center;padding-top:10px;}
   /* bottom sheets (menu, team) */
   .sheet{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(20,26,50,.45);}
   .sheet.open{display:flex;}
@@ -311,8 +313,8 @@
 
 <div class="np" id="np"><div class="np-in">
   <div class="np-top"><button class="pbtn" id="np-down" aria-label="접기"></button><span class="sub" id="np-sub"></span><a id="np-yt" href="#" target="_blank" rel="noopener noreferrer">YouTube 앱</a></div>
-  <div id="np-cover"><div id="yt-box"></div></div>
-  <ol id="np-list"></ol>
+  <div id="np-mid"><div id="np-cover"><div id="yt-box"></div></div>
+  <ol id="np-list"></ol></div>
   <div><div id="np-t">&nbsp;</div><div id="np-a"></div></div>
   <input type="range" id="np-seek" min="0" max="1000" value="0" aria-label="재생 위치">
   <div class="np-time"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div>
@@ -347,11 +349,11 @@
     </div>
     <div class="p-actions">
       <button class="btn-brass" id="p-pdf">⬇ PDF 인쇄</button>
-      <button style="background:#3A465A;color:#F1EDE4;" id="p-txt">⬇ 가사 TXT</button>
-      <button style="background:#3A465A;color:#F1EDE4;" id="p-fit">🔍 원본크기</button>
-      <button style="background:#3A465A;color:#F1EDE4;" id="p-mode">👥 필기 공유</button>
-      <button style="background:#3A465A;color:#F1EDE4;" id="p-draw">✏️ 필기</button>
-      <button style="background:#3A465A;color:#F1EDE4;" id="p-focus">⤢ 전체로 보기</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-txt">⬇ 가사 TXT</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-fit">🔍 원본크기</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-mode">👥 필기 공유</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-draw">✏️ 필기</button>
+      <button style="background:#F3EEDD;color:#333;" id="p-focus">⤢ 전체로 보기</button>
       <button style="background:#B5533C;color:#fff;" id="p-close">✕</button>
     </div>
   </div>
