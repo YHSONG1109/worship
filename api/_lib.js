@@ -148,6 +148,16 @@ export async function ensureTables() {
     )
   `;
   await db.sql`
+    CREATE TABLE IF NOT EXISTS worship_posts (
+      id SERIAL PRIMARY KEY,
+      member_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      part TEXT,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await db.sql`
     CREATE TABLE IF NOT EXISTS worship_invites (
       code TEXT PRIMARY KEY,
       label TEXT NOT NULL DEFAULT '',
