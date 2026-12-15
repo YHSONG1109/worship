@@ -213,8 +213,11 @@
   .p-exit{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);right:calc(env(safe-area-inset-right, 0px) + 20px);width:52px;height:52px;border-radius:999px;background:rgba(255,255,255,.96);color:#333333;border:1px solid #E9E2C8;z-index:30;align-items:center;justify-content:center;cursor:pointer;font-size:22px;box-shadow:0 4px 16px rgba(0,0,0,.5);}
   /* in focus mode the score sits vertically centred, clear of the notch */
   #present.focus .p-content{padding:calc(env(safe-area-inset-top, 0px) + 12px) 14px calc(env(safe-area-inset-bottom, 0px) + 76px);}
-  #present.focus #p-songform{margin-bottom:10px;}
-  #present.focus .p-page-label{display:block;}
+  #present.focus,#present.focus .p-body{background:#000;}
+  #present.focus .p-content{padding:calc(env(safe-area-inset-top,0px) + 8px) 6px calc(env(safe-area-inset-bottom,0px) + 76px);}
+  #present.focus #p-songform{height:34px;min-height:0;overflow:hidden;font-size:13px;font-weight:600;line-height:1.3;padding:6px 10px;margin-bottom:6px;border-radius:8px;background:rgba(255,255,255,.12);border:0;color:#eee;resize:none;}
+  #present.focus #p-songform::placeholder{font-size:12px;color:#999;}
+  #present.focus .p-page-label{display:block;color:#bbb;margin-bottom:4px;}
   .p-page-label{display:none;text-align:center;font-size:12px;color:#7B7B7B;margin-bottom:10px;}
   /* tap zones only exist in focus mode, and always sit BELOW the exit button */
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
@@ -295,7 +298,7 @@
 <div id="login-screen" style="display:none;">
   <div class="login-card">
     <img src="icon-192.png" alt="" width="64" height="64" style="display:block;margin:0 auto 12px;border-radius:16px;">
-    <p style="margin:0 0 4px;text-align:center;font-size:13px;font-weight:700;color:var(--brass-dark);">이번주 콘티 뭐에요? · 이콘뭐</p>
+    <p style="margin:0 0 4px;text-align:center;font-size:13px;font-weight:700;color:var(--brass-dark);">이번주 콘티 뭐에요?</p>
     <h1 class="serif" id="lg-title" style="margin:0 0 6px;font-size:22px;color:var(--ink-text);text-align:center;">찬양팀</h1>
     <p id="lg-sub" style="margin:0 0 18px;font-size:14px;color:var(--ink-sub);text-align:center;line-height:1.6;"></p>
     <div id="lg-fields"></div>
@@ -309,7 +312,7 @@
 <div id="app-screen" style="display:none;">
   <header class="topbar">
     <img src="icon-192.png" alt="" width="40" height="40" style="border-radius:12px;flex-shrink:0;">
-    <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요? · 이콘뭐</p></div>
+    <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요?</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
       <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
@@ -854,7 +857,7 @@ async function loadTeam(body){
       `<p class="warn" style="margin:0 0 10px;">코드를 만들어 팀원에게 전달하세요. 팀원은 코드와 이름만 입력하면 들어와요. 새 팀원이 다 들어오면 코드를 중지해 두세요.</p>
        ${live.map(i => `<div class="inv"><span class="code">${esc(i.code)}</span>
          <span class="meta">${esc(i.label || "이름 없음")} · ${i.uses}번 사용</span>
-         <button class="btn btn-brass" data-share="${esc(i.code)}">링크 보내기</button>
+         <button class="btn btn-brass" data-share="${esc(i.code)}">초대 문구 복사</button>
          <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">사용 중인 초대코드가 없어요.</p>`}
        <div class="row" style="margin:10px 0 18px;"><input type="text" id="inv-label" placeholder="메모 (예: 1팀)" maxlength="30" style="flex:1;min-width:0;">
          <button class="btn btn-brass" id="inv-new" style="width:auto;margin:0;">+ 새 코드</button></div>
@@ -867,12 +870,11 @@ async function loadTeam(body){
 }
 async function shareInvite(code){
   const url = location.origin + "/?code=" + code;
-  const text = `${teamName || "찬양팀"} 초대코드: ${code}\n${url}`;
+  const text = `[${teamName || "찬양팀"}] 찬양팀 앱에 초대해요 🎶\n\n초대코드: ${code}\n아래 링크를 열고 이름과 역할을 선택하면 들어올 수 있어요.\n${url}`;
   try {
-    if (navigator.share) { await navigator.share({ text }); return; }
     await navigator.clipboard.writeText(text);
-    toastMsg("복사했어요. 카톡에 붙여넣으세요");
-  } catch (e) { if (e && e.name !== "AbortError") prompt("복사해서 보내세요", text); }
+    toastMsg("초대 문구를 복사했어요. 문자에 붙여넣으세요");
+  } catch (e) { prompt("복사해서 보내세요", text); }
 }
 function toastMsg(t){ setStatus(t); setTimeout(() => setStatus(""), 2500); }
 
@@ -995,7 +997,7 @@ function setlistCardHtml(entry, highlight, compact){
     html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(yts.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">▶ 찬양 듣기 (${yts.filter(u=>ytId(u)).length}곡)</button></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(138,94,0,.28)':'#D9D4C4'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">${listenLabel(yts)}</button></div>`;
   }
   html += `</div>`;
   return html;
@@ -1051,7 +1053,7 @@ function renderContee(){
             <ol class="numlist">${entry.songs.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol>
             ${hymns.length?`<div class="divider-dash"><p class="sub-label">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`:""}
             ${decisions.length?`<div class="divider-dash"><p class="sub-label">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li><span class="num">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`:""}
-            ${yts.length?`<div class="divider-dash"><p class="sub-label">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num">${i+1}</span><a class="ylink" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">▶ 찬양 듣기 (${yts.filter(u=>ytId(u)).length}곡)</button></div>`:""}
+            ${yts.length?`<div class="divider-dash"><p class="sub-label">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num">${i+1}</span><a class="ylink" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol><button class="btn btn-brass" style="margin-top:10px;" data-listen="${entry.id}">${listenLabel(yts)}</button></div>`:""}
           </div>`;
         }).join("")}
       </div>`}
@@ -2174,7 +2176,7 @@ document.getElementById("p-next").onclick=()=>presentGo(1);
 document.getElementById("p-touch-left").onclick=()=>presentGo(-1);
 document.getElementById("p-touch-right").onclick=()=>presentGo(1);
 document.getElementById("p-close").onclick=closePresent;
-document.getElementById("p-exit-btn").onclick=()=>{ state.present.focus=false; renderPresent(); };
+document.getElementById("p-exit-btn").onclick=closePresent;
 document.getElementById("p-txt").onclick=()=>{
   const entry = state.setlists.find(e=>e.id===state.present.entryId);
   const slides = presentSlides(entry);
@@ -2236,7 +2238,7 @@ window.addEventListener("keydown",(e)=>{
   }
   if(e.key==="ArrowRight") presentGo(1);
   if(e.key==="ArrowLeft") presentGo(-1);
-  if(e.key==="Escape"){ if(state.present.focus){ state.present.focus=false; renderPresent(); } else closePresent(); }
+  if(e.key==="Escape") closePresent();
 });
 let touchStartX=null;
 document.getElementById("present").addEventListener("touchstart",(e)=>{ if(draw.active){touchStartX=null;return;} touchStartX=e.touches[0].clientX; });
@@ -2408,6 +2410,34 @@ function ytId(u){
     return /^[\w-]{11}$/.test(id || "") ? id : null;
   } catch (e) { return null; }
 }
+// a youtube.com/playlist?list=... link (not a single video)
+function ytListId(u){
+  try {
+    const x = new URL(String(u).trim());
+    if (x.hostname.replace(/^(www|m|music)\./, "") !== "youtube.com" || x.pathname !== "/playlist") return null;
+    const l = x.searchParams.get("list") || "";
+    return /^[\w-]{10,}$/.test(l) ? l : null;
+  } catch (e) { return null; }
+}
+const listenLabel = (yts) => {
+  const v = yts.filter(u => ytId(u)).length, l = yts.filter(u => ytListId(u)).length;
+  return `▶ 찬양 듣기 (${v ? v + "곡" : ""}${v && l ? " + " : ""}${l ? "재생목록" : ""})`;
+};
+// The embed API can't list a playlist without an API key, so cue it in the player and read the ids back.
+// shortcut: gives up after ~10s (private/empty lists), a same-list re-cue may return the old ids at once.
+async function expandList(list){
+  if (!yt.p) {
+    await new Promise(ok => { yt.p = new YT.Player("yt-box", {
+      playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1, listType: "playlist", list },
+      events: { onReady: ok, onStateChange: onYtState, onError: onYtError } }); });
+  } else { yt.p.cuePlaylist({ listType: "playlist", list }); await new Promise(r => setTimeout(r, 700)); }
+  for (let n = 0; n < 40; n++) {
+    const a = yt.p.getPlaylist && yt.p.getPlaylist();
+    if (a && a.length) return a;
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return [];
+}
 function ytApi(){
   if (window.YT && YT.Player) return Promise.resolve();
   if (!yt.api) yt.api = new Promise((ok, no) => {
@@ -2424,13 +2454,22 @@ const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s /
 async function startEntry(entryId){
   const e = state.setlists.find(x => String(x.id) === String(entryId));
   if (!e) return;
-  const q = [];
-  (e.youtubeLinks || []).forEach(u => { const id = ytId(u); if (id) q.push({ id, url: u }); });
-  if (!q.length) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 링크만 지원해요)"); return; }
-  yt.q = q; yt.label = e.date + " 콘티"; yt.errs = 0;
+  const links = e.youtubeLinks || [];
+  if (!links.some(u => ytId(u) || ytListId(u))) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 또는 재생목록 링크만 지원해요)"); return; }
+  yt.q = []; yt.label = e.date + " 콘티"; yt.errs = 0;
   document.body.classList.add("has-player");
   $("np").classList.add("open"); $("np").classList.remove("showq");
+  $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중...";
   try { await ytApi(); } catch (err) { alert(err.message); return; }
+  // links keep the order they were pasted in; a playlist link expands in place
+  const q = [];
+  for (const u of links) {
+    const id = ytId(u), list = id ? null : ytListId(u);
+    if (id) q.push({ id, url: u });
+    else if (list) (await expandList(list)).forEach(v => q.push({ id: v, url: "https://www.youtube.com/watch?v=" + v }));
+  }
+  if (!q.length) { alert("재생목록을 불러오지 못했어요. 비공개 재생목록이거나 인터넷 문제일 수 있어요."); $("np").classList.remove("open"); document.body.classList.remove("has-player"); return; }
+  yt.q = q;
   playAt(0);
 }
 function metaOf(t){
@@ -2462,6 +2501,7 @@ function onYtState(e){
 }
 function onYtError(){
   const t = yt.q[yt.i];
+  if (!t) return;   // error while a playlist is still being read
   t.bad = true; t.title = (t.title || "재생할 수 없는 영상") + " (삽입 제한)";
   paintPlayer();
   if (++yt.errs < yt.q.length) setTimeout(() => step(1, true), 1200);
