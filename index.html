@@ -54,16 +54,21 @@
   .part-row{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px;}
   .part-chip{border:1px solid #E9E2C8;background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;color:#333;font-family:inherit;}
   .part-chip.on{background:var(--brass);border-color:var(--brass);}
-  .formbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;min-height:32px;flex-shrink:0;}
-  .fchip{color:#fff;font-weight:800;font-size:17px;padding:5px 12px;border-radius:10px;line-height:1.2;}
-  .fempty{font-size:13px;color:#A09A86;}
-  #present.focus .formbar{margin-bottom:6px;min-height:0;gap:4px;}
-  #present.focus .fchip{font-size:12px;padding:2px 8px;border-radius:7px;}
+  .formbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px;min-height:22px;flex-shrink:0;}
+  .fchip{color:#fff;font-weight:800;font-size:12px;padding:2px 8px;border-radius:7px;line-height:1.3;}
+  .fempty{font-size:12px;color:#A09A86;}
+  #present.focus .formbar{margin-bottom:4px;min-height:0;}
   #present.focus .fempty{display:none;}
-  .formpal{display:none;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:10px;background:#fff;border:1px solid #E9E2C8;border-radius:14px;flex-shrink:0;}
+  .formpal{display:none;flex-direction:column;gap:6px;margin:0 0 8px;padding:8px;background:#fff;border:1px solid #E9E2C8;border-radius:12px;flex-shrink:0;}
   #present.formedit .formpal{display:flex;}
-  .formpal button{border:0;border-radius:12px;color:#fff;font-weight:800;font-size:16px;padding:11px 16px;cursor:pointer;font-family:inherit;}
-  .formpal .fx{background:#F3EEDD;color:#333;font-size:13px;font-weight:700;}
+  .formpal .frow{display:flex;flex-wrap:wrap;gap:5px;}
+  .formpal .frow button{border:2px solid transparent;border-radius:9px;color:#fff;font-weight:800;font-size:13px;padding:6px 11px;cursor:pointer;font-family:inherit;}
+  .formpal .frow button.sel{border-color:#222;box-shadow:0 0 0 2px #fff inset;}
+  .formpal .frow .fx{background:#F3EEDD;color:#333;font-size:12px;}
+  .formpal .fseg{display:flex;gap:4px;}
+  .formpal .fseg button{flex:1;border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:9px;font-size:12px;font-weight:700;padding:6px;cursor:pointer;font-family:inherit;}
+  .formpal .fseg button.on{background:var(--brass);border-color:var(--brass);}
+  .formpal .fhint{margin:0;font-size:11px;color:#7B7B7B;}
   .p-fab{display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:calc(env(safe-area-inset-left,0px) + 20px);gap:6px;z-index:30;}
   #present.focus .p-fab{display:flex;}
   .p-fab button{border:1px solid #E9E2C8;background:rgba(255,255,255,.96);color:#333;border-radius:999px;font-size:13px;font-weight:700;padding:11px 15px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);font-family:inherit;}
@@ -236,10 +241,12 @@
   .code-input{text-align:center;font-size:26px !important;letter-spacing:.3em;font-weight:700;text-transform:uppercase;}
   .linkbtn{background:none;border:0;color:var(--brass);font:600 14px 'GmarketSans',-apple-system,'Noto Sans KR',sans-serif;min-height:44px;cursor:pointer;}
   /* now-playing (YouTube) */
-  .mini{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:29;display:none;align-items:center;gap:10px;padding:8px 10px;background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(70,60,20,.18);cursor:pointer;}
+  .mini{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:29;display:none;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(70,60,20,.18);cursor:pointer;}
   body.has-player .mini{display:flex;}
   body.has-player main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
   .mini img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ECE8DC;flex-shrink:0;}
+  .mini .pbtn{width:38px;height:38px;flex-shrink:0;}
+  .mini .pbtn svg{width:22px;height:22px;}
   .mini .mt{flex:1;min-width:0;display:flex;flex-direction:column;}
   .mini .mt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mini .mt span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -339,7 +346,7 @@
 </div></div>
 
 <div class="mini" id="mini"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div>
-  <button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button></div>
+  <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
 
 <div class="np" id="np"><div class="np-in">
   <div class="np-top"><button class="pbtn" id="np-down" aria-label="접기"></button><span class="sub" id="np-sub"></span><a id="np-yt" href="#" target="_blank" rel="noopener noreferrer">YouTube 앱</a></div>
@@ -355,7 +362,7 @@
 
 <div id="present">
   <button class="p-exit" id="p-exit-btn">✕</button>
-  <div class="p-fab"><button data-pa="form">🎼 송폼</button><button data-pa="draw">✏️ 필기</button><button data-pa="pdf">🖨 악보 PDF</button></div>
+  <div class="p-fab"><button data-pa="draw">✏️ 필기</button></div>
   <div class="p-top">
     <div class="meta">
       <p class="d" id="p-date"></p>
@@ -529,7 +536,7 @@ function releaseImage(im){
 // Draws the score plus its handwriting onto one canvas and returns a data URL,
 // so printed/exported copies include the annotations. Returns null if the image
 // can't be read into a canvas (cross-origin), in which case the caller falls back.
-async function flattenAnnotated(im, strokes){
+async function flattenAnnotated(im, strokes, stamps){
   try {
     const src = imgSrc(im);
     const img = await new Promise((resolve, reject) => {
@@ -545,6 +552,7 @@ async function flattenAnnotated(im, strokes){
     const ctx = cv.getContext("2d");
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     paintStrokes(ctx, strokes, cv.width, cv.height);
+    paintStamps(ctx, stamps || [], cv.width, cv.height);
     return cv.toDataURL("image/jpeg", 0.9);
   } catch (e) {
     return null;
@@ -1833,8 +1841,10 @@ function currentPages(){
 }
 function escapeHtmlStr(s){ const d=document.createElement("div"); d.textContent=String(s); return d.innerHTML; }
 
-// ---- 송폼 chips: colour-coded, built by tapping buttons (stored as the same space-separated songForm text) ----
+// ---- 송폼: colour-coded parts. Two jobs, switched by the toggle in the panel:
+//   악보에 표시 = pick a part, then tap the score to stamp it there (shared)   /   송폼 순서 = build the order of the song
 const FORM_BTNS = ["Intro","V","B","C","Inter","Outro"];
+let formMode = "stamp";
 function formColor(t){
   t = t.toLowerCase();
   if (t.startsWith("intro")) return "#6B7280";
@@ -1848,14 +1858,21 @@ function formColor(t){
 const formChipsHtml = (str) => String(str || "").split(/\s+/).filter(Boolean).map(t => `<span class="fchip" style="background:${formColor(t)}">${esc(t)}</span>`).join("");
 function paintForm(cur, rec, isHymn){
   const bar = document.getElementById("p-formbar"), pal = document.getElementById("p-formpal");
-  bar.innerHTML = formChipsHtml(rec.songForm) || `<span class="fempty">송폼이 아직 없어요. 🎼 송폼 버튼을 눌러 추가하세요.</span>`;
-  pal.innerHTML = FORM_BTNS.map(t => `<button style="background:${formColor(t)}" data-ft="${t}">${t}</button>`).join("")
-    + `<button class="fx" data-ft="-">← 한 칸 지움</button><button class="fx" data-ft="x">모두 지움</button>`;
+  bar.innerHTML = formChipsHtml(rec.songForm) || `<span class="fempty">송폼 순서 없음</span>`;
+  const stamp = formMode === "stamp";
+  pal.innerHTML = `<div class="fseg"><button class="${stamp ? "on" : ""}" data-fm="stamp">📍 악보에 표시</button><button class="${stamp ? "" : "on"}" data-fm="seq">🔢 송폼 순서</button></div>
+    <div class="frow">${FORM_BTNS.map(t => `<button style="background:${formColor(t)}" class="${stamp && draw.stamp === t ? "sel" : ""}" data-ft="${t}">${t}</button>`).join("")}
+    ${stamp ? "" : `<button class="fx" data-ft="-">← 지움</button><button class="fx" data-ft="x">모두</button>`}</div>
+    <p class="fhint">${stamp ? (draw.stamp ? `<b>${draw.stamp}</b> 선택됨 · 악보를 누르면 표시돼요 · 표시를 누르면 지워져요` : "파트를 고른 뒤 악보를 누르세요") : "누르는 순서대로 송폼이 쌓여요"}</p>`;
   pal.onclick = (e) => {
+    const m = e.target.closest("[data-fm]");
+    if (m) { formMode = m.dataset.fm; draw.stamp = null; updateCanvasPE(); paintForm(cur, rec, isHymn); return; }
     const b = e.target.closest("[data-ft]"); if (!b) return;
+    const k = b.dataset.ft;
+    if (stamp) { draw.stamp = draw.stamp === k ? null : k; updateCanvasPE(); paintForm(cur, rec, isHymn); return; }
     const store = isHymn ? state.hymnScores : state.scores;
     if (!store[cur.title]) store[cur.title] = { keyId: uid(), images: [], songForm: "" };
-    const toks = String(store[cur.title].songForm || "").split(/\s+/).filter(Boolean), k = b.dataset.ft;
+    const toks = String(store[cur.title].songForm || "").split(/\s+/).filter(Boolean);
     if (k === "-") toks.pop(); else if (k === "x") toks.length = 0; else toks.push(k);
     store[cur.title].songForm = toks.join(" ");
     scheduleSave();
@@ -1891,7 +1908,6 @@ function renderPresent(){
 
   // export buttons only make sense for a full setlist
   document.getElementById("p-pdf").style.display = songMode ? "none" : "";
-  document.querySelectorAll(".p-fab [data-pa=pdf]").forEach(b => b.style.display = songMode ? "none" : "");
   document.getElementById("p-txt").style.display = songMode ? "none" : "";
 
   paintForm(cur, rec, isHymn);
@@ -1903,7 +1919,7 @@ function renderPresent(){
     imgwrap.innerHTML = `<div class="p-imgs"><div class="p-stage"><img id="p-img" src="${imgSrc(cur.im)}" /><canvas id="p-canvas"></canvas></div></div>`;
     const imgEl = document.getElementById("p-img");
     const cvEl = document.getElementById("p-canvas");
-    cvEl.style.pointerEvents = draw.active ? "auto" : "none";
+    updateCanvasPE();
     const redraw = () => syncCanvas(cur);
     imgEl.onload = redraw;
     if (imgEl.complete) redraw();
@@ -1933,7 +1949,7 @@ function renderPresent(){
 // ---------- 악보 필기 (annotation) ----------
 // Strokes are stored per image as normalised 0..1 coordinates, so the same marks
 // line up correctly on a phone, tablet or desktop regardless of display size.
-const draw = { active:false, tool:"pen", color:"#E02B2B", drawingNow:false, cur:null, pts:[] };
+const draw = { stamp:null, active:false, tool:"pen", color:"#E02B2B", drawingNow:false, cur:null, pts:[] };
 let fullSize = false;   // false = fit the whole score on screen, true = fill width and scroll
 
 function annStoreFor(type){ return type==="hymn" ? state.hymnScores : state.scores; }
@@ -2029,6 +2045,40 @@ function drawnImageRect(img, box){
 }
 
 // resize the canvas to match the rendered image and repaint saved strokes
+// ---- 송폼 stamps on the score: shared with the team, stored in the same ann map under "s:<imageId>" ----
+function paintStamps(ctx, stamps, w, h){
+  const fs = Math.max(12, w * 0.032);
+  ctx.save(); ctx.font = `800 ${fs}px sans-serif`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  stamps.forEach(st => {
+    const tw = ctx.measureText(st.t).width + fs * 0.9, th = fs * 1.5, x = st.x * w - tw / 2, y = st.y * h - th / 2, r = fs * 0.4;
+    ctx.globalAlpha = 0.92; ctx.fillStyle = formColor(st.t);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + tw, y, x + tw, y + th, r); ctx.arcTo(x + tw, y + th, x, y + th, r);
+    ctx.arcTo(x, y + th, x, y, r); ctx.arcTo(x, y, x + tw, y, r); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.fillText(st.t, x + tw / 2, y + th / 2 + 1);
+  });
+  ctx.restore();
+}
+const stampsOf = (page) => { const r = annStoreFor(page.type)[page.title]; return (r && r.ann && page.im && r.ann["s:" + page.im.id]) || []; };
+function setStamps(page, list){
+  const store = annStoreFor(page.type);
+  if (!store[page.title]) store[page.title] = { keyId: uid(), images: [], songForm: "" };
+  const rec = store[page.title]; if (!rec.ann) rec.ann = {};
+  if (list.length) rec.ann["s:" + page.im.id] = list; else delete rec.ann["s:" + page.im.id];
+  scheduleSave();
+}
+function canvasTap(cv, page, ev){
+  if (!draw.stamp || draw.active) return;
+  const pt = canvasPoint(cv, ev), list = stampsOf(page);
+  // tapping an existing stamp removes it, otherwise place the selected part here
+  const hit = list.findIndex(st => Math.abs(st.x - pt[0]) < 0.07 && Math.abs(st.y - pt[1]) < 0.025);
+  if (hit >= 0) setStamps(page, list.filter((_, i) => i !== hit));
+  else setStamps(page, list.concat([{ x: pt[0], y: pt[1], t: draw.stamp }]));
+  syncCanvas(page);
+}
+function updateCanvasPE(){
+  const cv = document.getElementById("p-canvas");
+  if (cv) cv.style.pointerEvents = (draw.active || draw.stamp) ? "auto" : "none";
+}
 function syncCanvas(page, attempt){
   const img = document.getElementById("p-img");
   const cv = document.getElementById("p-canvas");
@@ -2058,6 +2108,7 @@ function syncCanvas(page, attempt){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, rect.width, rect.height);
   paintStrokes(ctx, shownStrokes(page), rect.width, rect.height);
+  paintStamps(ctx, stampsOf(page), rect.width, rect.height);
   bindCanvas(cv, page);
 }
 
@@ -2078,6 +2129,7 @@ function eraseAt(page, pt){
   }
 }
 
+const curPageRef = () => currentPage();
 function bindCanvas(cv, page){
   if (cv.__bound) return;
   cv.__bound = true;
@@ -2105,6 +2157,7 @@ function bindCanvas(cv, page){
     const st = { t: draw.tool === "hl" ? "hl" : "pen", c: draw.color, p: draw.pts };
     ctx.clearRect(0, 0, rect.width, rect.height);
     paintStrokes(ctx, shownStrokes(page).concat([st]), rect.width, rect.height);
+    paintStamps(ctx, stampsOf(page), rect.width, rect.height);
   };
   const end = (ev) => {
     if (!draw.active || !draw.drawingNow) return;
@@ -2117,6 +2170,7 @@ function bindCanvas(cv, page){
     syncCanvas(page);
   };
 
+  cv.addEventListener("click", (ev) => canvasTap(cv, curPageRef(), ev));
   cv.addEventListener("pointerdown", start);
   cv.addEventListener("pointermove", move);
   cv.addEventListener("pointerup", end);
@@ -2127,8 +2181,7 @@ function bindCanvas(cv, page){
 function setDrawMode(on){
   draw.active = on;
   document.getElementById("present").classList.toggle("drawing", on);
-  const cv = document.getElementById("p-canvas");
-  if (cv) cv.style.pointerEvents = on ? "auto" : "none";
+  updateCanvasPE();
   // the tool bar changes the viewport height, so re-measure the canvas
   requestAnimationFrame(() => { const pg = state.present && currentPage(); if (pg && pg.im) syncCanvas(pg); });
 }
@@ -2184,7 +2237,7 @@ document.getElementById("p-fit").onclick = () => {
   if (page && page.im) requestAnimationFrame(() => syncCanvas(page));
 };
 function presentAction(a){
-  if (a === "form") { document.getElementById("present").classList.toggle("formedit"); return; }
+  if (a === "form") { const on = document.getElementById("present").classList.toggle("formedit"); if (!on) { draw.stamp = null; updateCanvasPE(); } return; }
   if (a === "pdf") { printSetlist(); return; }
   const page = currentPage();
   if (!page || !page.im) { alert("악보 이미지가 있어야 필기할 수 있어요."); return; }
@@ -2233,8 +2286,8 @@ async function printSetlist(){
     const r = recFor(sl.title, sl.type);
     const srcs = [];
     for (const im of r.images){
-      const strokes = (r.ann && r.ann[im.id]) || [];
-      const flat = strokes.length ? await flattenAnnotated(im, strokes) : null;
+      const strokes = (r.ann && r.ann[im.id]) || [], stamps = (r.ann && r.ann["s:" + im.id]) || [];
+      const flat = (strokes.length || stamps.length) ? await flattenAnnotated(im, strokes, stamps) : null;
       srcs.push(flat || imgSrc(im));
     }
     const nm = escapeHtmlStr(sl.title) + (sl.type==="hymn" ? " (찬송가)" : "");
@@ -2592,12 +2645,20 @@ function paintPlayer(){
 }
 (function initPlayer(){
   $("np-play").innerHTML = IC.play; $("mini-play").innerHTML = IC.play;
-  $("np-prev").innerHTML = IC.prev; $("np-next").innerHTML = IC.next; $("mini-next").innerHTML = IC.next;
+  $("np-prev").innerHTML = IC.prev; $("np-next").innerHTML = IC.next; $("mini-next").innerHTML = IC.next; $("mini-prev").innerHTML = IC.prev;
+  $("mini-close").innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.4 5L5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg>';
   $("np-down").innerHTML = IC.down; $("np-shuffle").innerHTML = IC.shuffle; $("np-repeat").innerHTML = IC.repeat;
   $("np-play").onclick = togglePlay;
   $("mini-play").onclick = (e) => { e.stopPropagation(); togglePlay(); };
   $("np-next").onclick = () => step(1, false);
   $("mini-next").onclick = (e) => { e.stopPropagation(); step(1, false); };
+  $("mini-prev").onclick = (e) => { e.stopPropagation(); step(-1, false); };
+  $("mini-close").onclick = (e) => {
+    e.stopPropagation();
+    if (yt.p && yt.p.stopVideo) yt.p.stopVideo();
+    setPlaying(false); yt.q = [];
+    document.body.classList.remove("has-player"); $("np").classList.remove("open");
+  };
   $("np-prev").onclick = () => { if (yt.p && yt.p.getCurrentTime() > 3) yt.p.seekTo(0, true); else step(-1, false); };
   $("np-repeat").onclick = () => { yt.repeat = yt.repeat === "all" ? "one" : yt.repeat === "one" ? "off" : "all"; paintPlayer(); };
   $("np-shuffle").onclick = () => { yt.shuffle = !yt.shuffle; paintPlayer(); };
