@@ -39,7 +39,10 @@
   .avatar{background:var(--soft);cursor:default;}
   .bell .badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;}
   .bell .badge.on{display:flex;}
-  .chat-list{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;min-height:40vh;}
+  .tab-content.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 176px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+  body.has-player .tab-content.chat{min-height:calc(100dvh - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+  .chat-list{flex:1;display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;}
+  .msg .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
   .msg{max-width:80%;align-self:flex-start;}
   .msg .who{font-size:12px;color:var(--muted);margin:0 0 3px 4px;}
   .msg .bub{background:#fff;border:1px solid #E9E2C8;border-radius:16px 16px 16px 4px;padding:9px 13px;font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word;}
@@ -895,6 +898,7 @@ function toastMsg(t){ setStatus(t); setTimeout(() => setStatus(""), 2500); }
 
 // ---------- render root ----------
 function render(){
+  document.getElementById("content").className = "tab-content" + (state.tab === "chat" ? " chat" : "");
   if(!visibleTabs().some(t=>t[0]===state.tab)) state.tab="home";
   if(state.tab==="chat") markChatRead();
   renderTabs();
@@ -948,6 +952,7 @@ function renderHome(){
   };
   const totalFor = (entry) => entry.songs.length + (entry.hymns?entry.hymns.length:0) + (entry.decisions?entry.decisions.length:0);
 
+  const prevEntry = state.setlists.filter(e=>parseISO(e.date)<sun && (!thisWeek || e.id!==thisWeek.id)).sort((a,b)=>parseISO(b.date)-parseISO(a.date))[0] || null;
   let leftHtml="";
   if(thisWeek){
     leftHtml = setlistCardHtml(thisWeek, true) + presentBtnHtml(thisWeek, scoreCountFor(thisWeek), totalFor(thisWeek));
@@ -956,6 +961,7 @@ function renderHome(){
   } else {
     leftHtml = emptyHtml("🎼","등록된 콘티가 없어요","콘티 탭에서 새 콘티를 추가해보세요");
   }
+  if(prevEntry) leftHtml += `<h3 class="section-title" style="font-size:17px;margin:22px 0 10px;">지난주 콘티</h3>` + setlistCardHtml(prevEntry,false) + presentBtnHtml(prevEntry, scoreCountFor(prevEntry), totalFor(prevEntry));
 
   const calCells = grid.map(d=>{
     if(!d) return `<div></div>`;
@@ -2370,15 +2376,15 @@ async function pollChat(){
   try {
     const d = await api("/api/chat" + (chat.lastId ? "?after=" + chat.lastId : ""));
     chat.me = d.me;
-    if (!d.messages.length && chat.loaded) return;
     const first = !chat.loaded;
     const seen = parseInt(localStorage.getItem(seenKey()) || "0", 10);
     chat.msgs = chat.msgs.concat(d.messages);
+    if (d.ids) { const alive = new Set(d.ids); chat.msgs = chat.msgs.filter(m => alive.has(m.id)); chat.unread = chat.unread.filter(m => alive.has(m.id)); }
     if (d.messages.length) chat.lastId = d.messages[d.messages.length - 1].id;
     chat.loaded = true;
     // first load: a brand-new member starts with nothing unread; returning members see what they missed
     const fresh = d.messages.filter(m => m.member_id !== chat.me && m.id > (first && !seen ? chat.lastId : seen));
-    if (state.tab === "chat" && !first) { markChatRead(); paintChat(); }
+    if (state.tab === "chat" && !first) { markChatRead(); paintChat(); paintBell(); }
     else if (fresh.length) {
       chat.unread = chat.unread.concat(fresh);
       if (!first) notifyMsgs(fresh);
@@ -2408,23 +2414,44 @@ function paintBell(){
 function renderChat(){
   return `<p class="eyebrow">MESSENGER</p><h2 class="section-title">메신저</h2>
     <div class="chat-list" id="chat-list"></div>
+    <p class="warn" style="margin:0;text-align:center;font-size:11px;">${isOwner ? "메시지를 길게 누르면 삭제할 수 있어요 (관리자는 모든 메시지)" : "내 메시지를 길게 누르면 삭제할 수 있어요"}</p>
     <form class="chat-form" id="chat-form"><textarea id="chat-in" rows="1" maxlength="1000" placeholder="팀에게 메시지 남기기"></textarea>
     <button class="btn btn-brass" type="submit">보내기</button></form>`;
 }
 function paintChat(){
   const el = document.getElementById("chat-list");
   if (!el) return;
-  const atEnd = el.dataset.n === undefined || window.innerHeight + window.scrollY >= document.body.scrollHeight - 120;
-  if (el.dataset.n === String(chat.msgs.length)) return;
-  el.dataset.n = chat.msgs.length;
+  const atEnd = el.dataset.n === undefined || el.dataset.n === "" || window.innerHeight + window.scrollY >= document.body.scrollHeight - 120;
+  const sig = chat.msgs.map(m => m.id).join(",");
+  if (el.dataset.n === sig) return;
+  el.dataset.n = sig;
   el.innerHTML = chat.msgs.length ? chat.msgs.map(m => {
     const me = m.member_id === chat.me;
-    return `<div class="msg ${me ? "me" : ""}"><p class="who">${partIcon(m.part)} ${esc(m.name)}</p><div class="bub">${esc(m.body)}</div><p class="t">${fmtMsgTime(m.created_at)}</p></div>`;
+    return `<div class="msg ${me ? "me" : ""}" data-id="${m.id}" data-own="${me || isOwner ? 1 : 0}"><p class="who">${partIcon(m.part)} ${esc(m.name)}</p><div class="bub">${esc(m.body)}</div><p class="t">${fmtMsgTime(m.created_at)}</p></div>`;
   }).join("") : `<p class="warn" style="text-align:center;">아직 메시지가 없어요. 첫 메시지를 남겨보세요!</p>`;
   if (atEnd) window.scrollTo(0, document.body.scrollHeight);
 }
 function bindChat(){
   paintChat();
+  // long-press a message to delete it (own messages; the owner can delete anyone's)
+  const list = document.getElementById("chat-list");
+  let lp = null, sx = 0, sy = 0;
+  const cancel = () => { clearTimeout(lp); lp = null; };
+  list.addEventListener("pointerdown", (e) => {
+    const m = e.target.closest(".msg"); if (!m || m.dataset.own !== "1") return;
+    sx = e.clientX; sy = e.clientY;
+    lp = setTimeout(async () => {
+      lp = null;
+      if (!confirm("이 메시지를 삭제할까요?")) return;
+      try {
+        await api("/api/chat?id=" + m.dataset.id, { method: "DELETE" });
+        chat.msgs = chat.msgs.filter(x => String(x.id) !== m.dataset.id); paintChat();
+      } catch (err) { toastMsg("삭제하지 못했어요: " + (err.message || "오류")); }
+    }, 550);
+  });
+  list.addEventListener("pointermove", (e) => { if (lp && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(t => list.addEventListener(t, cancel));
+  list.addEventListener("contextmenu", (e) => { if (e.target.closest(".msg")) e.preventDefault(); });
   const f = document.getElementById("chat-form"), inp = document.getElementById("chat-in");
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
   f.onsubmit = async (e) => {

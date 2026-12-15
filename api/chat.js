@@ -1,6 +1,6 @@
 import { getPool, ensureTables, currentMember } from "./_lib.js";
 
-// Team group chat. GET ?after=<id> returns newer messages (last 100 when no id); POST {body} adds one.
+// Team group chat. DELETE ?id= removes a message. GET ?after=<id> returns newer messages (last 100 when no id); POST {body} adds one.
 export default async function handler(req, res) {
   try {
     await ensureTables();
@@ -12,7 +12,9 @@ export default async function handler(req, res) {
       const { rows } = after
         ? await db.sql`SELECT id, member_id, name, part, body, created_at FROM worship_messages WHERE id > ${after} ORDER BY id LIMIT 200`
         : await db.sql`SELECT * FROM (SELECT id, member_id, name, part, body, created_at FROM worship_messages ORDER BY id DESC LIMIT 100) t ORDER BY id`;
-      return res.status(200).json({ messages: rows, me: me.id });
+      // ids still alive in the last 100, so clients can drop deleted messages
+      const { rows: alive } = await db.sql`SELECT id FROM worship_messages ORDER BY id DESC LIMIT 100`;
+      return res.status(200).json({ messages: rows, me: me.id, ids: alive.map(r => r.id) });
     }
     if (req.method === "POST") {
       const body = String((req.body || {}).body || "").trim().slice(0, 1000);
@@ -21,6 +23,14 @@ export default async function handler(req, res) {
         INSERT INTO worship_messages (member_id, name, part, body) VALUES (${me.id}, ${me.name}, ${me.part}, ${body})
         RETURNING id, member_id, name, part, body, created_at`;
       return res.status(200).json({ message: rows[0] });
+    }
+    if (req.method === "DELETE") {
+      // your own messages; the owner (인도자) can delete anyone's
+      const id = parseInt(req.query.id, 10) || 0;
+      const { rowCount } = me.role === "owner"
+        ? await db.sql`DELETE FROM worship_messages WHERE id = ${id}`
+        : await db.sql`DELETE FROM worship_messages WHERE id = ${id} AND member_id = ${me.id}`;
+      return res.status(rowCount ? 200 : 403).json(rowCount ? { ok: true } : { error: "지울 수 없는 메시지예요." });
     }
     return res.status(405).json({ error: "Method not allowed" });
   } catch (e) {
