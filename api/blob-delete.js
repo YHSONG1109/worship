@@ -1,9 +1,9 @@
 import { del } from "@vercel/blob";
-import { currentUserId } from "./_lib.js";
+import { ensureTables, currentMember } from "./_lib.js";
 
 export default async function handler(req, res) {
-  const userId = currentUserId(req);
-  if (!userId) return res.status(401).json({ error: "로그인이 필요해요." });
+  await ensureTables();
+  if (!(await currentMember(req))) return res.status(401).json({ error: "로그인이 필요해요." });
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const url = req.body && req.body.url;

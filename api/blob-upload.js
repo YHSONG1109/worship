@@ -1,12 +1,12 @@
 import { handleUpload } from "@vercel/blob/client";
-import { currentUserId } from "./_lib.js";
+import { ensureTables, currentMember } from "./_lib.js";
 
 // Issues a short-lived token so the browser can upload the image file DIRECTLY
 // to Blob storage. This bypasses the 4.5MB serverless request limit entirely,
 // so score scans can be any size. Score images go to the shared library folder.
 export default async function handler(req, res) {
-  const userId = currentUserId(req);
-  if (!userId) {
+  await ensureTables();
+  if (!(await currentMember(req))) {
     return res.status(401).json({ error: "로그인이 필요해요." });
   }
   if (!process.env.BLOB_READ_WRITE_TOKEN) {

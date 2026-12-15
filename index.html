@@ -7,57 +7,73 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icon.svg" />
-<meta name="theme-color" content="#1B2430" />
+<meta name="theme-color" content="#EEF3FD" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="찬양 콘티" />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
   :root{
-    --ink:#1B2430; --ink-panel:#232D3D; --ink-border:#3A465A; --ink-text:#F1EDE4; --ink-sub:#8A96A6;
-    --paper:#F7F2E7; --paper-dim:#EFE8D8; --paper-border:#E4D9BC; --input-border:#D8C89A;
-    --brass:#C9A66B; --brass-dark:#7A5A22; --text:#3E3323; --muted:#8A7A56;
-    --danger:#B5533C; --blue:#4A6FA5;
+    --ink:#EEF3FD; --ink-panel:#FFFFFF; --ink-border:#E3E9F5; --ink-text:#1C2340; --ink-sub:#6A7392;
+    --paper:#FFFFFF; --paper-dim:#F0F4FC; --paper-border:#E3E9F5; --input-border:#CBD5EA;
+    --brass:#4A63F0; --brass-dark:#3347C4; --text:#1C2340; --muted:#6A7392;
+    --danger:#D64545; --blue:#4A63F0; --soft:#E9EDFF;
+    --shadow:0 1px 2px rgba(40,60,140,.05),0 8px 24px rgba(40,60,140,.08);
   }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--ink);font-family:'Noto Sans KR',sans-serif;color:var(--text);}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:linear-gradient(180deg,#E3EAFF 0,#EEF3FD 320px) fixed,#EEF3FD;font-family:'Noto Sans KR',sans-serif;color:var(--text);font-size:15px;}
   .serif{font-family:'Noto Serif KR',serif;}
-  .wrap{max-width:920px;margin:0 auto;padding:24px 16px;}
-  .header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:0 4px;}
-  .header-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
-  .header{flex-wrap:wrap;}
-  .title h1,.title p{word-break:keep-all;}
-  .logo{width:40px;height:40px;border-radius:10px;background:var(--ink-panel);border:1px solid var(--ink-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;}
-  .title h1{font-size:20px;font-weight:700;color:var(--ink-text);margin:0;}
-  .title p{font-size:12px;color:var(--ink-sub);margin:2px 0 0;}
-  .save-status{font-size:13px;color:var(--brass);display:flex;align-items:center;gap:6px;text-align:right;max-width:45%;word-break:break-word;}
-  .save-status.error{color:#D9776A;}
-  .warnbar{margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#3A2A2A;border:1px solid var(--danger);color:#F1CFC7;font-size:13px;line-height:1.6;}
-  .tabs{display:flex;gap:4px;padding:0 4px;overflow-x:auto;}
-  .tab-btn{display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:600;font-size:14px;background:var(--ink-panel);color:var(--ink-sub);border:none;cursor:pointer;border:1px solid transparent;white-space:nowrap;flex-shrink:0;}
-  .tab-btn.active{background:var(--paper);color:var(--text);border:1px solid var(--paper-border);border-bottom-color:var(--paper);transform:translateY(1px);}
-  .panel{background:var(--paper);border-radius:0 16px 16px 16px;min-height:480px;box-shadow:0 20px 40px rgba(0,0,0,0.3);}
-  .tab-content{padding:20px;}
-  @media(min-width:640px){.tab-content{padding:32px;}}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#5b73ff,#4a63f0);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:19px;}
+  .title{min-width:0;}
+  .title h1{font-size:18px;font-weight:700;color:var(--ink-text);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .title p{font-size:12px;color:var(--ink-sub);margin:1px 0 0;}
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:60px;
+    padding:calc(env(safe-area-inset-top,0px) + 8px) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));
+    background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--ink-border),0 6px 18px rgba(40,60,140,.05);}
+  .save-status{margin-left:auto;font-size:12px;color:var(--ink-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw;}
+  .save-status.error{color:var(--danger);}
+  .menu-btn{width:44px;height:44px;flex-shrink:0;border-radius:12px;border:0;background:var(--soft);color:var(--brass-dark);font-size:22px;font-weight:700;cursor:pointer;}
+  .warnbar{margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#FDE7E7;border:1px solid var(--danger);color:#8A2B2B;font-size:13px;line-height:1.6;}
+  /* phone + small tablet: tabs are a bottom bar, thumb-reachable */
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;
+    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(40,60,140,.10);}
+  .tab-btn{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:0;background:none;border-radius:14px;color:var(--ink-sub);font:600 11px 'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;}
+  .tab-btn .ic{font-size:21px;line-height:1;}
+  .tab-btn.active{background:var(--soft);color:var(--brass);}
+  main{padding:12px max(12px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));min-width:0;}
+  .tab-content{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:18px;max-width:1000px;margin:0 auto;min-height:60vh;}
+  @media(min-width:640px){.tab-content{padding:28px;}}
+  /* tablet landscape / desktop: side navigation */
+  @media(min-width:900px){
+    .layout{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:start;}
+    #tabs{position:sticky;top:60px;left:auto;right:auto;bottom:auto;height:calc(100vh - 60px);flex-direction:column;justify-content:flex-start;gap:4px;
+      padding:16px 12px;border-radius:0;background:#fff;box-shadow:1px 0 0 var(--ink-border);}
+    .tab-btn{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:0 14px;min-height:50px;}
+    .tab-btn .ic{font-size:20px;}
+    main{padding:20px 24px 40px;}
+  }
   h2.section-title{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:700;color:var(--text);margin:0 0 12px;}
-  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px;border-radius:12px;background:var(--paper-dim);border:1px dashed #CBB98C;}
+  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px;border-radius:12px;background:var(--paper-dim);border:1px dashed #C5D0EA;}
   .empty .icon{font-size:26px;}
-  .empty .t{margin-top:10px;font-weight:600;color:#5A4A2C;}
-  .empty .s{margin-top:4px;font-size:13px;color:#8A7A56;}
-  input[type=text],input[type=date],input[type=search],select,textarea{
-    border:1px solid var(--input-border);background:#fff;color:var(--text);border-radius:10px;padding:8px 12px;font-size:14px;font-family:inherit;
+  .empty .t{margin-top:10px;font-weight:600;color:#3B4570;}
+  .empty .s{margin-top:4px;font-size:13px;color:#6A7392;}
+  input[type=text],input[type=date],input[type=search],input[type=password],select,textarea{
+    border:1px solid var(--input-border);background:#fff;color:var(--text);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;font-family:inherit;
   }
   textarea{width:100%;resize:vertical;line-height:1.7;}
-  .btn{border:none;border-radius:10px;font-weight:600;font-size:13px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
-  .btn-brass{background:var(--brass);color:#fff;}
+  .btn{border:none;border-radius:12px;font-weight:600;font-size:14px;padding:10px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .btn-brass{background:linear-gradient(135deg,#5b73ff,#4a63f0);color:#fff;box-shadow:0 4px 12px rgba(74,99,240,.25);}
   .btn-dark{background:var(--text);color:#F1EDE4;}
-  .btn-light{background:var(--paper-border);color:#5A4A2C;}
+  .btn-light{background:var(--soft);color:var(--brass-dark);}
   .btn-danger{background:var(--danger);color:#fff;}
   .btn-blue{background:var(--blue);color:#fff;}
   .btn:disabled{opacity:0.4;cursor:not-allowed;}
   .row{display:flex;gap:8px;}
-  .card{border-radius:14px;padding:16px 18px;background:var(--paper-dim);border:1px solid var(--paper-border);}
-  .card.dark{background:var(--ink-panel);border-color:var(--ink-border);}
+  .card{border-radius:18px;padding:16px 18px;background:var(--paper-dim);border:1px solid var(--paper-border);}
+  .card.dark{background:linear-gradient(135deg,#5b73ff,#4a63f0);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(74,99,240,.28);}
+  a.ylink.dark{color:#fff;text-decoration:underline;}
   .chiplist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}
   .chiplist li{display:flex;align-items:center;gap:6px;font-size:14px;}
   .chiplist .num{width:16px;font-size:12px;color:var(--muted);flex-shrink:0;}
@@ -75,9 +91,9 @@
   .acc-header.open{background:var(--paper-dim);}
   .acc-title-btn{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;background:none;border:none;cursor:pointer;text-align:left;padding:0;}
   .acc-title-btn span.t{font-weight:500;font-size:15px;color:var(--text);word-break:break-word;}
-  .acc-badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--paper-border);color:#7A5A22;font-weight:600;white-space:nowrap;}
+  .acc-badge{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--paper-border);color:#3347C4;font-weight:600;white-space:nowrap;}
   .acc-body{padding:10px 16px 16px;background:var(--paper-dim);}
-  .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);padding:4px 6px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:4px;}
+  .icon-btn{background:none;border:none;cursor:pointer;color:var(--muted);min-height:40px;min-width:40px;justify-content:center;padding:4px 8px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:4px;}
   .img-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
   .img-item{position:relative;width:100px;}
   .img-item img{width:100px;height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--input-border);display:block;}
@@ -94,23 +110,23 @@
   .stats-table{border-collapse:collapse;width:100%;font-size:13px;}
   .stats-table th{background:var(--paper-dim);border:1px solid var(--paper-border);padding:8px 10px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap;}
   .stats-table td{border:1px solid var(--paper-border);padding:8px 10px;color:var(--text);}
-  .stats-table tr:nth-child(even) td{background:#FBF8F1;}
+  .stats-table tr:nth-child(even) td{background:#F7F9FE;}
   .home-grid{display:grid;grid-template-columns:1fr;gap:24px;}
-  @media(min-width:768px){.home-grid{grid-template-columns:1fr 1fr;position:relative;} .home-spine{position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,#CBB98C,transparent);}}
-  .eyebrow{font-family:'Noto Serif KR',serif;font-size:11px;letter-spacing:0.1em;color:#B79A5C;margin:0 0 4px;}
+  @media(min-width:768px){.home-grid{grid-template-columns:1fr 1fr;position:relative;} .home-spine{position:absolute;left:50%;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,#C5D0EA,transparent);}}
+  .eyebrow{font-family:'Noto Serif KR',serif;font-size:11px;letter-spacing:0.1em;color:#7C8BC9;margin:0 0 4px;}
   .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
   .cal-nav{display:flex;gap:4px;}
-  .cal-nav button{width:28px;height:28px;border-radius:999px;border:none;background:none;cursor:pointer;color:#6B5B3A;font-size:15px;}
+  .cal-nav button{width:44px;height:44px;border-radius:999px;border:none;background:none;cursor:pointer;color:#4A5578;font-size:15px;}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;}
-  .cal-wd{font-size:12px;font-weight:600;padding:4px 0;color:#8A7A56;}
+  .cal-wd{font-size:12px;font-weight:600;padding:4px 0;color:#6A7392;}
   .cal-wd.sun{color:#C97B6B;}
   .cal-cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;background:none;border:none;cursor:default;color:var(--text);}
   .cal-cell.has{cursor:pointer;font-weight:700;}
   .cal-cell.today{background:var(--paper-border);}
   .cal-cell.selected{background:var(--brass);color:#fff;}
   .cal-dot{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--brass);}
-  .warn{font-size:12px;color:#8A7A56;margin-top:8px;line-height:1.6;}
-  a.ylink{color:#8A5A3A;word-break:break-all;}
+  .warn{font-size:12px;color:#6A7392;margin-top:8px;line-height:1.6;}
+  a.ylink{color:#3347C4;word-break:break-all;}
   a.ylink.dark{color:var(--brass);}
   .bulkbox{margin-bottom:14px;border:1px dashed var(--brass);border-radius:10px;}
   .bulkbox summary{cursor:pointer;padding:8px 12px;font-size:12px;font-weight:700;color:var(--brass-dark);list-style:none;}
@@ -173,13 +189,25 @@
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
   #present.focus .p-touchzone{display:block;}
   /* login screen */
-  #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--ink);z-index:500;}
-  .login-card{width:100%;max-width:340px;background:var(--ink-panel);border:1px solid var(--ink-border);border-radius:18px;padding:28px 24px;}
-  .login-card input{width:100%;}
-  .auth-switch{display:flex;gap:6px;margin-bottom:14px;background:#1B2430;padding:4px;border-radius:12px;}
-  .auth-tab{flex:1;padding:8px;border:none;border-radius:9px;background:transparent;color:var(--ink-sub);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;}
-  .auth-tab.on{background:var(--brass);color:#fff;}
-  .user-chip{font-size:12px;color:var(--ink-sub);display:flex;align-items:center;gap:5px;}
+  #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#DDE6FF,#F3F6FD);z-index:500;overflow:auto;}
+  .login-card{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:30px 24px;box-shadow:var(--shadow);}
+  .login-card input{width:100%;margin-bottom:10px;}
+  .code-input{text-align:center;font-size:26px !important;letter-spacing:.3em;font-weight:700;text-transform:uppercase;}
+  .linkbtn{background:none;border:0;color:var(--brass);font:600 14px 'Noto Sans KR',sans-serif;min-height:44px;cursor:pointer;}
+  /* bottom sheets (menu, team) */
+  .sheet{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(20,26,50,.45);}
+  .sheet.open{display:flex;}
+  .sheet-card{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));}
+  @media(min-width:640px){.sheet{align-items:center;}.sheet-card{border-radius:24px;}}
+  .sheet-card h3{margin:0 0 12px;font-size:17px;}
+  .sheet-card .btn{width:100%;justify-content:flex-start;margin-bottom:8px;}
+  .user-chip{font-size:13px;color:var(--ink-sub);margin:0 0 14px;}
+  .inv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border-radius:14px;background:var(--paper-dim);margin-bottom:8px;}
+  .inv .code{font-size:20px;font-weight:700;letter-spacing:.18em;color:var(--brass-dark);}
+  .inv .meta{font-size:12px;color:var(--muted);flex:1;min-width:120px;}
+  .inv .btn,.mem .btn{width:auto;margin:0;min-height:40px;padding:6px 12px;font-size:13px;}
+  .mem{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--paper-border);}
+  .mem span{flex:1;}
 </style>
 </head>
 <body>
@@ -195,54 +223,49 @@
   window.__blobReady = true;
 </script>
 
-<div id="login-screen">
+<div id="login-screen" style="display:none;">
   <div class="login-card">
-    <div class="logo" style="margin:0 auto 14px;">📖</div>
-    <h1 class="serif" style="margin:0 0 6px;font-size:20px;color:var(--ink-text);text-align:center;">찬양 콘티 대시보드</h1>
-    <p id="login-subtitle" style="margin:0 0 18px;font-size:13px;color:var(--ink-sub);text-align:center;">내 아이디로 로그인하세요</p>
-
-    <div class="auth-switch">
-      <button class="auth-tab on" id="tab-login">로그인</button>
-      <button class="auth-tab" id="tab-signup">회원가입</button>
-    </div>
-
-    <input type="text" id="login-username" placeholder="아이디" autocomplete="username" autocapitalize="none" style="margin-bottom:8px;" />
-    <input type="password" id="login-password" placeholder="비밀번호" autocomplete="current-password" />
-    <input type="password" id="login-password2" placeholder="비밀번호 확인" autocomplete="new-password" style="margin-top:8px;display:none;" />
-
-    <p id="login-error" style="color:#D9776A;font-size:13px;margin:10px 0 0;min-height:18px;"></p>
+    <div class="logo" style="margin:0 auto 14px;width:52px;height:52px;font-size:24px;">🎵</div>
+    <h1 class="serif" id="lg-title" style="margin:0 0 6px;font-size:22px;color:var(--ink-text);text-align:center;">찬양팀</h1>
+    <p id="lg-sub" style="margin:0 0 18px;font-size:14px;color:var(--ink-sub);text-align:center;line-height:1.6;"></p>
+    <div id="lg-fields"></div>
+    <p id="login-error" style="color:var(--danger);font-size:13px;margin:4px 0 0;min-height:18px;"></p>
+    <button class="btn btn-brass" id="login-btn" style="width:100%;justify-content:center;margin-top:8px;font-size:16px;min-height:50px;">들어가기</button>
+    <p style="text-align:center;margin:8px 0 0;"><button class="linkbtn" id="lg-switch"></button></p>
     <p id="setup-note" style="font-size:12px;line-height:1.6;margin:4px 0 0;color:var(--ink-sub);"></p>
-    <button class="btn btn-brass" id="login-btn" style="width:100%;justify-content:center;margin-top:8px;">들어가기</button>
-    <p style="font-size:11px;color:var(--ink-sub);margin:14px 0 0;line-height:1.6;text-align:center;">
-      콘티·악보·통계는 아이디마다 따로,<br>가사는 모두가 함께 사용해요.
-    </p>
   </div>
 </div>
 
 <div id="app-screen" style="display:none;">
-<div class="wrap">
-  <div class="header">
-    <div class="header-left">
-      <div class="logo">📖</div>
-      <div class="title">
-        <h1 class="serif">찬양 콘티 대시보드</h1>
-        <p>모든 기기에서 자동 동기화돼요</p>
-      </div>
-    </div>
+  <header class="topbar">
+    <div class="logo">🎵</div>
+    <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>콘티·악보·가사를 함께 봐요</p></div>
     <div id="save-status" class="save-status"></div>
+    <button class="menu-btn" id="open-menu" aria-label="메뉴"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </header>
+  <div class="layout">
+    <nav id="tabs" aria-label="메뉴"></nav>
+    <main><div class="tab-content" id="content"></div></main>
   </div>
-  <div class="row" style="margin-bottom:16px;flex-wrap:wrap;align-items:center;">
-    <button class="btn btn-light" id="refresh-btn">↻ 새로고침</button>
-    <button class="btn btn-brass" id="backup-export">⬇ 백업 저장</button>
-    <button class="btn btn-light" id="backup-import-btn">⬆ 백업 불러오기</button>
-    <input type="file" id="backup-import-file" accept=".json,application/json" style="display:none;" />
-    <span class="user-chip" id="user-chip" style="margin-left:auto;"></span>
-    <button class="btn btn-light" id="logout-btn">로그아웃</button>
-  </div>
-  <div class="tabs" id="tabs"></div>
-  <div class="panel"><div class="tab-content" id="content"></div></div>
 </div>
-</div>
+
+<div class="sheet" id="sheet-menu"><div class="sheet-card">
+  <h3>메뉴</h3>
+  <p class="user-chip" id="user-chip"></p>
+  <button class="btn btn-light" id="refresh-btn">↻ 새로고침 (다른 사람이 고친 내용 받기)</button>
+  <button class="btn btn-light" id="backup-export">⬇ 백업 저장</button>
+  <button class="btn btn-light" id="backup-import-btn">⬆ 백업 불러오기</button>
+  <input type="file" id="backup-import-file" accept=".json,application/json" style="display:none;" />
+  <button class="btn btn-brass" id="open-team" style="display:none;">🔑 초대코드 · 팀원 관리</button>
+  <button class="btn btn-light" id="logout-btn">로그아웃</button>
+  <button class="btn btn-light" data-close style="justify-content:center;">닫기</button>
+</div></div>
+
+<div class="sheet" id="sheet-team"><div class="sheet-card">
+  <h3>초대코드 · 팀원 관리</h3>
+  <div id="team-body"><p class="warn">불러오는 중...</p></div>
+  <button class="btn btn-light" data-close style="justify-content:center;margin-top:12px;">닫기</button>
+</div></div>
 
 <div id="present">
   <button class="p-exit" id="p-exit-btn">✕</button>
@@ -387,7 +410,7 @@ async function uploadScoreImage(file){
   if (upload) {
     try {
       const safeName = (file.name || "score").replace(/[^\w.\-가-힣]/g, "_");
-      const blob = await upload(`u${window.__userNo || 0}/scores/${Date.now()}-${safeName}`, file, {
+      const blob = await upload(`shared/scores/${Date.now()}-${safeName}`, file, {
         access: "public",
         handleUploadUrl: "/api/blob-upload",
         contentType: file.type || "image/jpeg",
@@ -569,7 +592,7 @@ async function doSave(){
       deletes.forEach((k) => { delete lastSaved[k]; });
     }
     pendingDirty = false;
-    setStatus("저장됨 · 모든 기기 동기화");
+    setStatus("저장됨 · 팀 공유");
   } catch (e) {
     setStatus("저장 실패: " + (e && e.message ? e.message : "오류"), true);
   } finally {
@@ -629,69 +652,82 @@ setInterval(() => {
   if (state.present && draw.active) return;   // don't yank the page out from under a pen stroke
   if (document.visibilityState !== "visible") return;
   refreshFromServer(true);
-}, 60000);
+}, 30000);
 
 // ---------- login gate ----------
 let isAuthed = false;
-let authMode = "login";      // or "signup"
+let isOwner = false;
 let currentUser = "";
+let teamName = "";
+let loginMode = "join";      // join (invite code) | owner (password) | setup (first run)
 
 function showLogin(){
   isAuthed = false;
   document.getElementById("login-screen").style.display = "flex";
   document.getElementById("app-screen").style.display = "none";
+  renderLogin();
 }
-function showApp(username, userId){
+function showApp(b){
   isAuthed = true;
-  currentUser = username || "";
-  window.__userNo = userId || 0;   // used to namespace uploaded score images
+  isOwner = !!b.owner;
+  currentUser = b.name || "";
+  teamName = b.teamName || teamName;
+  window.__userNo = b.userId || 0;
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("app-screen").style.display = "block";
-  const chip = document.getElementById("user-chip");
-  if (chip) chip.textContent = currentUser ? `👤 ${currentUser}` : "";
+  document.getElementById("team-title").textContent = teamName || "찬양팀";
+  document.getElementById("user-chip").textContent = "👤 " + currentUser + (isOwner ? " · 관리자" : "");
+  document.getElementById("open-team").style.display = isOwner ? "" : "none";
 }
-function setAuthMode(mode){
-  authMode = mode;
-  document.getElementById("tab-login").classList.toggle("on", mode === "login");
-  document.getElementById("tab-signup").classList.toggle("on", mode === "signup");
-  document.getElementById("login-password2").style.display = mode === "signup" ? "block" : "none";
-  document.getElementById("login-btn").textContent = mode === "signup" ? "가입하고 시작하기" : "들어가기";
-  document.getElementById("login-subtitle").textContent =
-    mode === "signup" ? "새 아이디를 만들면 나만의 대시보드가 생겨요" : "내 아이디로 로그인하세요";
-  document.getElementById("login-password").setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
+function renderLogin(){
+  const m = loginMode;
+  const code0 = new URLSearchParams(location.search).get("code") || "";
+  const name0 = localStorage.getItem("wd_name") || "";
+  document.getElementById("lg-title").textContent = m === "setup" ? "찬양팀 만들기" : (teamName || "찬양팀");
+  document.getElementById("lg-sub").textContent =
+    m === "setup" ? "처음 한 번만 해요. 만든 사람이 관리자가 되어 팀원에게 초대코드를 나눠줄 수 있어요."
+    : m === "owner" ? "관리자 비밀번호를 입력하세요"
+    : "전달받은 초대코드와 이름을 입력하세요";
+  document.getElementById("lg-fields").innerHTML =
+    m === "setup" ? `<input type="text" id="lg-team" placeholder="팀 이름 (예: 코이논 찬양팀)" maxlength="30" autocomplete="off">
+      <input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name">
+      <input type="password" id="lg-pw" placeholder="관리자 비밀번호 (6자 이상)" autocomplete="new-password">
+      <input type="password" id="lg-pw2" placeholder="비밀번호 확인" autocomplete="new-password">`
+    : m === "owner" ? `<input type="password" id="lg-pw" placeholder="관리자 비밀번호" autocomplete="current-password">`
+    : `<input type="text" id="lg-code" class="code-input" placeholder="초대코드" maxlength="12" autocapitalize="characters" autocomplete="off" value="${esc(code0)}">
+      <input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name" value="${esc(name0)}">`;
+  document.getElementById("login-btn").textContent = m === "setup" ? "팀 만들고 시작하기" : "들어가기";
+  const sw = document.getElementById("lg-switch");
+  sw.style.display = m === "setup" ? "none" : "";
+  sw.textContent = m === "owner" ? "← 초대코드로 입장" : "관리자로 입장";
   document.getElementById("login-error").textContent = "";
+  document.querySelectorAll("#lg-fields input").forEach(el => el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); submitAuth(); }
+  }));
 }
 
 async function submitAuth(){
-  const uEl = document.getElementById("login-username");
-  const pEl = document.getElementById("login-password");
-  const p2El = document.getElementById("login-password2");
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value : ""; };
   const errEl = document.getElementById("login-error");
   const btn = document.getElementById("login-btn");
   errEl.textContent = "";
-
-  const username = uEl.value.trim();
-  const password = pEl.value;
-  if (!username || !password) { errEl.textContent = "아이디와 비밀번호를 입력해주세요."; return; }
-  if (authMode === "signup" && password !== p2El.value) {
-    errEl.textContent = "비밀번호 확인이 일치하지 않아요."; return;
+  let body;
+  if (loginMode === "setup") {
+    if (v("lg-pw") !== v("lg-pw2")) { errEl.textContent = "비밀번호 확인이 일치하지 않아요."; return; }
+    body = { action: "setup", teamName: v("lg-team").trim(), name: v("lg-name").trim(), password: v("lg-pw") };
+  } else if (loginMode === "owner") {
+    body = { action: "owner", password: v("lg-pw") };
+  } else {
+    body = { action: "join", code: v("lg-code").trim(), name: v("lg-name").trim() };
   }
-
   btn.disabled = true;
   try {
-    const res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: authMode, username, password }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) { errEl.textContent = body.error || "실패했어요."; return; }
-    uEl.value = ""; pEl.value = ""; p2El.value = "";
-    showApp(body.username, body.userId);
-    await refreshFromServer();
-    if (body.adopted) {
-      alert(`이전에 저장되어 있던 데이터 ${body.adopted}건을 이 계정으로 옮겼어요.`);
-    }
+    const res = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { errEl.textContent = out.error || "실패했어요."; return; }
+    if (body.action === "join") localStorage.setItem("wd_name", body.name);
+    history.replaceState(null, "", location.pathname);
+    await boot();
   } catch (e) {
     errEl.textContent = "서버에 연결할 수 없어요.";
   } finally {
@@ -701,13 +737,48 @@ async function submitAuth(){
 
 async function doLogout(){
   await fetch("/api/auth", { method: "DELETE" });
-  // wipe in-memory data so the next account starts from the server copy
   state.setlists = []; state.scores = {}; state.lyrics = {};
   state.hymnScores = {}; state.hymnLyrics = {};
   lastSaved = {}; pendingDirty = false;
   currentUser = "";
-  showLogin();
+  closeSheets();
+  await boot();
 }
+
+// ---------- sheets (menu / team) ----------
+function closeSheets(){ document.querySelectorAll(".sheet").forEach(e => e.classList.remove("open")); }
+function openSheet(id){ closeSheets(); document.getElementById(id).classList.add("open"); }
+
+async function loadTeam(body){
+  const box = document.getElementById("team-body");
+  try {
+    const d = await api("/api/team", body ? { method: "POST", body: JSON.stringify(body) } : undefined);
+    const live = d.invites.filter(i => !i.revoked);
+    box.innerHTML =
+      `<p class="warn" style="margin:0 0 10px;">코드를 만들어 팀원에게 전달하세요. 팀원은 코드와 이름만 입력하면 들어와요. 새 팀원이 다 들어오면 코드를 중지해 두세요.</p>
+       ${live.map(i => `<div class="inv"><span class="code">${esc(i.code)}</span>
+         <span class="meta">${esc(i.label || "이름 없음")} · ${i.uses}번 사용</span>
+         <button class="btn btn-brass" data-share="${esc(i.code)}">링크 보내기</button>
+         <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">사용 중인 초대코드가 없어요.</p>`}
+       <div class="row" style="margin:10px 0 18px;"><input type="text" id="inv-label" placeholder="메모 (예: 1팀)" maxlength="30" style="flex:1;min-width:0;">
+         <button class="btn btn-brass" id="inv-new" style="width:auto;margin:0;">+ 새 코드</button></div>
+       <h3>팀원 ${d.members.length}명</h3>
+       ${d.members.map(m => `<div class="mem"><span>${esc(m.name)}${m.role === "owner" ? " · 관리자" : ""}</span>
+         ${m.role === "owner" ? "" : `<button class="btn btn-light" data-remove="${m.id}" data-name="${esc(m.name)}">내보내기</button>`}</div>`).join("")}`;
+  } catch (e) {
+    box.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`;
+  }
+}
+async function shareInvite(code){
+  const url = location.origin + "/?code=" + code;
+  const text = `${teamName || "찬양팀"} 초대코드: ${code}\n${url}`;
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+    await navigator.clipboard.writeText(text);
+    toastMsg("복사했어요. 카톡에 붙여넣으세요");
+  } catch (e) { if (e && e.name !== "AbortError") prompt("복사해서 보내세요", text); }
+}
+function toastMsg(t){ setStatus(t); setTimeout(() => setStatus(""), 2500); }
 
 // ---------- render root ----------
 function render(){
@@ -724,7 +795,7 @@ function render(){
 function renderTabs(){
   const items=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["lyrics","📄","가사"],["hymn","📖","찬송가"],["stats","📊","통계"]];
   document.getElementById("tabs").innerHTML = items.map(([id,icon,label])=>
-    `<button class="tab-btn ${state.tab===id?'active':''}" data-tab="${id}">${icon} ${label}</button>`
+    `<button class="tab-btn ${state.tab===id?'active':''}" data-tab="${id}"><span class="ic">${icon}</span><span>${label}</span></button>`
   ).join("");
   document.querySelectorAll(".tab-btn").forEach(b=>{ b.onclick=()=>{ state.tab=b.dataset.tab; render(); }; });
 }
@@ -761,7 +832,7 @@ function renderHome(){
   if(thisWeek){
     leftHtml = setlistCardHtml(thisWeek, true) + presentBtnHtml(thisWeek, scoreCountFor(thisWeek), totalFor(thisWeek));
   } else if(nextEntry){
-    leftHtml = `<p style="font-size:13px;color:#8A7A56;margin-bottom:12px;">이번주 등록된 콘티가 없어요. 다음 콘티를 보여드릴게요.</p>` + setlistCardHtml(nextEntry,false) + presentBtnHtml(nextEntry, scoreCountFor(nextEntry), totalFor(nextEntry));
+    leftHtml = `<p style="font-size:13px;color:#6A7392;margin-bottom:12px;">이번주 등록된 콘티가 없어요. 다음 콘티를 보여드릴게요.</p>` + setlistCardHtml(nextEntry,false) + presentBtnHtml(nextEntry, scoreCountFor(nextEntry), totalFor(nextEntry));
   } else {
     leftHtml = emptyHtml("🎼","등록된 콘티가 없어요","콘티 탭에서 새 콘티를 추가해보세요");
   }
@@ -776,6 +847,8 @@ function renderHome(){
   }).join("");
 
   return `
+  <div style="margin-bottom:18px;"><h2 class="section-title" style="font-size:22px;margin:0;">안녕하세요, ${esc(currentUser)}님 👋</h2>
+    <p class="warn" style="margin:4px 0 0;">${esc(teamName)} · 이번 주일은 ${sun.getMonth()+1}월 ${sun.getDate()}일이에요</p></div>
   <div class="home-grid">
     <div class="home-spine"></div>
     <div>
@@ -805,18 +878,18 @@ function setlistCardHtml(entry, highlight, compact){
   const decisions = entry.decisions || [];
   const yts = entry.youtubeLinks || [];
   const cls = highlight ? "card dark" : "card";
-  const sub = highlight ? "#C9A66B" : "#B79A5C";
-  const txt = highlight ? "#F1EDE4" : "#3E3323";
+  const sub = highlight ? "#DCE3FF" : "#7C8BC9";
+  const txt = highlight ? "#FFFFFF" : "#1C2340";
   let html = `<div class="${cls}"><p style="font-size:12px;font-weight:600;color:${sub};margin:0 0 8px;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>`;
   html += `<ol class="numlist">${entry.songs.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span style="font-weight:500;">${esc(s)}</span></li>`).join("")}</ol>`;
   if(hymns.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'#3A465A':'#D8C89A'};"><p class="sub-label" style="color:${sub};">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">찬송가</p><ol class="numlist">${hymns.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(decisions.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'#3A465A':'#D8C89A'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">결단 찬양</p><ol class="numlist">${decisions.map((s,i)=>`<li style="color:${txt};"><span class="num" style="color:${sub};">${i+1}</span><span>${esc(s)}</span></li>`).join("")}</ol></div>`;
   }
   if(yts.length){
-    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'#3A465A':'#D8C89A'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol></div>`;
+    html += `<div class="divider-dash" style="border-top:1px dashed ${highlight?'rgba(255,255,255,.35)':'#CBD5EA'};"><p class="sub-label" style="color:${sub};">유튜브 링크</p><ol class="numlist">${yts.map((s,i)=>`<li><span class="num" style="color:${sub};">${i+1}</span><a class="ylink ${highlight?'dark':''}" href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a></li>`).join("")}</ol></div>`;
   }
   html += `</div>`;
   return html;
@@ -854,7 +927,7 @@ function renderContee(){
         <select id="month-filter"><option value="all">전체 월</option>${MONTH_KR.map((m,i)=>`<option value="${pad2(i+1)}" ${ui.monthFilter===pad2(i+1)?'selected':''}>${m}</option>`).join("")}</select>
       </div>
     </div>
-    <p class="warn" style="margin-bottom:10px;">기본으로 이번 달 콘티가 보여요. 🔒 콘티는 <b>내 계정에만</b> 저장돼요.</p>
+    <p class="warn" style="margin-bottom:10px;">기본으로 이번 달 콘티가 보여요. 🌐 콘티는 <b>팀 모두가 함께</b> 보고 고쳐요.</p>
     ${filtered.length===0 ? emptyHtml("🎼","조건에 맞는 콘티가 없어요","필터를 바꾸거나 새 콘티를 추가해보세요") : `
       <div style="display:flex;flex-direction:column;gap:12px;">
         ${filtered.map(entry=>{
@@ -863,7 +936,7 @@ function renderContee(){
           const hymns=entry.hymns||[]; const decisions=entry.decisions||[]; const yts=entry.youtubeLinks||[];
           return `<div class="card">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
-              <p style="font-size:12px;font-weight:600;color:#B79A5C;margin:0;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>
+              <p style="font-size:12px;font-weight:600;color:#7C8BC9;margin:0;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>
               <span style="display:flex;gap:4px;">
                 <button class="icon-btn" data-edit-entry="${entry.id}">✎ 수정</button>
                 <button class="icon-btn" data-del-entry="${entry.id}" style="${confirming?'background:#B5533C;color:#fff;':''}">🗑 ${confirming?'확인':'삭제'}</button>
@@ -943,7 +1016,7 @@ function renderScore(){
       <button class="btn btn-dark" id="score-add-song">+ 곡 추가</button>
     </div>
   </div>
-  <p class="warn">🔒 악보는 <b>내 계정에만</b> 저장돼요. 인도자마다 쓰는 악보가 달라서 따로 관리돼요.</p>
+  <p class="warn">🌐 악보는 <b>팀 모두가 함께</b> 쓰는 자료예요.</p>
   <div style="margin-top:12px;">
   ${list.length===0 ? emptyHtml("🎵","등록된 악보가 없어요","위에서 곡을 추가하고 악보 이미지를 올려보세요") : `
     <div class="accordion">
@@ -956,8 +1029,8 @@ function renderScore(){
             ${renaming ? `
               <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
                 <input type="text" id="rename-input" value="${esc(item.title)}" style="flex:1;min-width:0;" />
-                <button class="icon-btn" data-rename-commit="${esc(item.title)}" style="background:#3E3323;color:#F1EDE4;">✓</button>
-                <button class="icon-btn" data-rename-cancel="1" style="background:#E4D9BC;">✕</button>
+                <button class="icon-btn" data-rename-commit="${esc(item.title)}" style="background:#1C2340;color:#F1EDE4;">✓</button>
+                <button class="icon-btn" data-rename-cancel="1" style="background:#E3E9F5;">✕</button>
               </div>
             ` : `
               <button class="acc-title-btn" data-toggle-score="${esc(item.title)}">
@@ -969,7 +1042,7 @@ function renderScore(){
               <button class="icon-btn" data-del-score="${esc(item.title)}" style="${confirming?'background:#B5533C;color:#fff;':''}">🗑${confirming?' 확인':''}</button>
             </span>
           </div>
-          <div style="padding:0 16px 4px;background:${isOpen?'#EFE8D8':'#F7F2E7'};font-size:11px;color:#8A7A56;">${item.count}회</div>
+          <div style="padding:0 16px 4px;background:${isOpen?'#F0F4FC':'#FFFFFF'};font-size:11px;color:#6A7392;">${item.count}회</div>
           ${isOpen ? `
           <div class="acc-body">
             <label class="sub-label">송폼 / 조 표시</label>
@@ -1006,7 +1079,7 @@ function renderLyrics(){
       <input type="text" id="lyrics-new-title" placeholder="새 곡 제목 추가" style="flex:1;" />
       <button class="btn btn-dark" id="lyrics-add-song">+ 곡 추가</button>
     </div>
-    <p class="warn">🌐 가사는 <b>모든 사용자가 함께 쓰는 공용 자료</b>예요.</p>
+    <p class="warn">🌐 가사는 <b>팀 모두가 함께 쓰는 자료</b>예요.</p>
   </div>
   ${list.length===0 ? emptyHtml("📄","등록된 가사가 없어요","위에서 곡을 추가하고 가사를 작성해보세요") : `
     <div class="accordion">
@@ -1018,14 +1091,14 @@ function renderLyrics(){
             ${renaming ? `
               <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
                 <input type="text" id="lyrics-rename-input" value="${esc(item.title)}" style="flex:1;min-width:0;" />
-                <button class="icon-btn" data-lyrics-rename-commit="${esc(item.title)}" style="background:#3E3323;color:#F1EDE4;">✓</button>
-                <button class="icon-btn" data-lyrics-rename-cancel="1" style="background:#E4D9BC;">✕</button>
+                <button class="icon-btn" data-lyrics-rename-commit="${esc(item.title)}" style="background:#1C2340;color:#F1EDE4;">✓</button>
+                <button class="icon-btn" data-lyrics-rename-cancel="1" style="background:#E3E9F5;">✕</button>
               </div>
             ` : `
               <button class="acc-title-btn" data-toggle-lyrics="${esc(item.title)}"><span>${isOpen?'▾':'▸'}</span><span class="t">${esc(item.title)}</span></button>
             `}
             <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              ${item.text.trim()==="" ? `<span class="acc-badge" style="background:#E9DCCB;color:#A6875A;">미작성</span>`:""}
+              ${item.text.trim()==="" ? `<span class="acc-badge" style="background:#E3E9F5;color:#6A7392;">미작성</span>`:""}
               ${!renaming ? `<button class="icon-btn" data-lyrics-rename-start="${esc(item.title)}" title="제목 수정">✎</button>`:""}
             </span>
           </div>
@@ -1057,7 +1130,7 @@ function renderHymn(){
     <h2 class="section-title" style="margin:0;">찬송가 보관함</h2>
     <input type="search" id="hymn-search" placeholder="장 번호 또는 제목 검색" value="${esc(ui.search)}" style="width:220px;" />
   </div>
-  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.<br>🌐 가사는 공용이고, 🔒 악보와 목록은 <b>내 계정 기준</b>이에요.</p>
+  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.<br>🌐 가사·악보·목록은 팀 모두가 함께 써요.</p>
   ${list.length===0 ? emptyHtml("📖","등록된 찬송가가 없어요","콘티 추가 시 찬송가 항목에 입력해보세요") : `
     <div class="accordion">
       ${list.map(item=>{
@@ -1071,7 +1144,7 @@ function renderHymn(){
               ${item.num?`<span class="acc-badge">${item.num}장</span>`:""}
               <span class="t">${esc(item.title)}</span>
             </span>
-            <span style="font-size:11px;color:#8A7A56;flex-shrink:0;">${rec.images.length?`🖼${rec.images.length}`:''}</span>
+            <span style="font-size:11px;color:#6A7392;flex-shrink:0;">${rec.images.length?`🖼${rec.images.length}`:''}</span>
           </button>
           ${isOpen?`
           <div class="acc-body">
@@ -1500,7 +1573,7 @@ function renderStats(){
     <button class="btn btn-brass" id="stats-excel">⬇ 엑셀 다운로드</button>
   </div>
 
-  <p class="warn" style="margin-bottom:16px;">${periodLabel} · 예배 ${totalServices}회 · 곡 ${all.length}개 · 🔒 내 콘티 기준</p>
+  <p class="warn" style="margin-bottom:16px;">${periodLabel} · 예배 ${totalServices}회 · 곡 ${all.length}개 · 🌐 팀 콘티 기준</p>
 
   ${all.length === 0 ? emptyHtml("📊","조건에 맞는 기록이 없어요","기간을 바꾸거나 콘티를 추가해보세요") : `
     <div class="card" style="margin-bottom:20px;">
@@ -1569,7 +1642,7 @@ function exportStatsExcel(){
 <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
 <x:Name>찬양통계</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
 </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
-<style>td,th{border:1px solid #999;padding:4px;font-family:'Malgun Gothic',sans-serif;} th{background:#EFE8D8;font-weight:bold;} .t{mso-number-format:"\@";}</style>
+<style>td,th{border:1px solid #999;padding:4px;font-family:'Malgun Gothic',sans-serif;} th{background:#F0F4FC;font-weight:bold;} .t{mso-number-format:"\@";}</style>
 </head><body>
 <h3>찬양 사용 통계 — ${escapeHtmlStr(periodLabel)}</h3>
 <table>
@@ -2092,39 +2165,52 @@ async function checkSetup(){
     else if (!h.dbConnected) problems.push("데이터베이스 연결 오류: " + (h.error || ""));
     if (!h.blobSet) problems.push("이미지 저장소(Blob)가 없어요. Storage 탭에서 Blob을 만들고 Connect하면 큰 악보도 원본 화질로 올라가요.");
     if (!h.authSecretSet) problems.push("환경변수 AUTH_SECRET 을 넣으면 로그인이 오래 유지돼요.");
-    if (problems.length === 0) { el.textContent = h.userCount === 0 ? "설정 완료 · 회원가입으로 첫 계정을 만들어보세요" : "설정 완료"; el.style.color = "var(--ink-sub)"; }
-    else { el.innerHTML = problems.map(p => "• " + p).join("<br>"); el.style.color = "#D9776A"; }
+    if (problems.length === 0) { el.textContent = ""; }
+    else { el.innerHTML = problems.map(p => "• " + p).join("<br>"); el.style.color = "var(--danger)"; }
   } catch (e) { /* health endpoint unavailable, stay quiet */ }
 }
 
 // ---------- init ----------
 document.getElementById("login-btn").onclick = submitAuth;
-document.getElementById("tab-login").onclick = () => setAuthMode("login");
-document.getElementById("tab-signup").onclick = () => setAuthMode("signup");
-["login-username","login-password","login-password2"].forEach(id => {
-  document.getElementById(id).addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); submitAuth(); }
-  });
-});
+document.getElementById("lg-switch").onclick = () => { loginMode = loginMode === "owner" ? "join" : "owner"; renderLogin(); };
 document.getElementById("logout-btn").onclick = doLogout;
-document.getElementById("refresh-btn").onclick = () => refreshFromServer();
+document.getElementById("refresh-btn").onclick = () => { closeSheets(); refreshFromServer(); };
+document.getElementById("open-menu").onclick = () => openSheet("sheet-menu");
+document.getElementById("open-team").onclick = () => { openSheet("sheet-team"); loadTeam(); };
+document.querySelectorAll(".sheet").forEach(sh => sh.addEventListener("click", (e) => {
+  if (e.target === sh || e.target.closest("[data-close]")) sh.classList.remove("open");
+}));
+document.getElementById("sheet-team").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
+  else if (t.dataset.share) shareInvite(t.dataset.share);
+  else if (t.dataset.revoke) { if (confirm("이 코드를 중지할까요? 이미 들어온 팀원은 그대로예요.")) loadTeam({ action: "revoke", code: t.dataset.revoke }); }
+  else if (t.dataset.remove) { if (confirm(t.dataset.name + "님을 내보낼까요? 이 기기에서는 다시 코드를 입력해야 들어와요.")) loadTeam({ action: "remove", id: Number(t.dataset.remove) }); }
+});
+// the backup buttons live inside the menu sheet; close it when one is used
+["backup-export", "backup-import-btn"].forEach(id => document.getElementById(id).addEventListener("click", closeSheets));
 
-(async () => {
+async function boot(){
   try {
     const res = await fetch("/api/auth");
-    const body = await res.json().catch(() => ({}));
-    if (body && body.authed) {
-      showApp(body.username, body.userId);
+    const b = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(b.error || "서버 오류");
+    if (b.authed) {
+      showApp(b);
       await refreshFromServer();
     } else {
+      teamName = b.teamName || "";
+      loginMode = b.setup === false ? "setup" : (new URLSearchParams(location.search).get("code") ? "join" : (loginMode === "owner" ? "owner" : "join"));
       showLogin();
       checkSetup();
     }
   } catch (e) {
     showLogin();
-    document.getElementById("login-error").textContent = "서버에 연결할 수 없어요.";
+    document.getElementById("login-error").textContent = e && e.message ? e.message : "서버에 연결할 수 없어요.";
+    checkSetup();
   }
-})();
+}
+boot();
 </script>
 </body>
 </html>

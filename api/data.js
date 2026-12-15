@@ -1,4 +1,4 @@
-import { getPool, ensureTables, currentUserId, ownerFor, SHARED_ID } from "./_lib.js";
+import { getPool, ensureTables, currentMember, SHARED_ID } from "./_lib.js";
 
 export const config = {
   api: {
@@ -7,20 +7,17 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  const userId = currentUserId(req);
-  if (!userId) {
-    return res.status(401).json({ error: "로그인이 필요해요." });
-  }
-
   try {
     await ensureTables();
+    if (!(await currentMember(req))) {
+      return res.status(401).json({ error: "로그인이 필요해요." });
+    }
     const db = getPool();
 
     if (req.method === "GET") {
-      // personal rows (setlists) plus the shared library (scores / lyrics / hymns)
+      // the whole team shares one data set
       const { rows } = await db.sql`
-        SELECT key, value FROM worship_data
-        WHERE user_id = ${userId} OR user_id = ${SHARED_ID}
+        SELECT key, value FROM worship_data WHERE user_id = ${SHARED_ID}
       `;
       const out = {};
       for (const r of rows) out[r.key] = r.value;
@@ -33,18 +30,16 @@ export default async function handler(req, res) {
 
       for (const item of sets) {
         if (!item || typeof item.key !== "string") continue;
-        const owner = ownerFor(item.key, userId);
         await db.sql`
           INSERT INTO worship_data (user_id, key, value, updated_at)
-          VALUES (${owner}, ${item.key}, ${JSON.stringify(item.value)}::jsonb, now())
+          VALUES (${SHARED_ID}, ${item.key}, ${JSON.stringify(item.value)}::jsonb, now())
           ON CONFLICT (user_id, key)
           DO UPDATE SET value = EXCLUDED.value, updated_at = now()
         `;
       }
       for (const key of deletes) {
         if (typeof key !== "string") continue;
-        const owner = ownerFor(key, userId);
-        await db.sql`DELETE FROM worship_data WHERE user_id = ${owner} AND key = ${key}`;
+        await db.sql`DELETE FROM worship_data WHERE user_id = ${SHARED_ID} AND key = ${key}`;
       }
 
       return res.status(200).json({ ok: true, written: sets.length, removed: deletes.length });

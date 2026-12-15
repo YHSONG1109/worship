@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     blobSet: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
     dbEnvVar: foundConnVar(),
     dbConnected: false,
-    userCount: null,
+    teamReady: null,
     error: null,
   };
 
@@ -16,8 +16,8 @@ export default async function handler(req, res) {
     try {
       await ensureTables();
       const db = getPool();
-      const { rows } = await db.sql`SELECT COUNT(*)::int AS n FROM worship_users`;
-      status.userCount = rows[0].n;
+      const { rows } = await db.sql`SELECT COUNT(*)::int AS n FROM worship_team`;
+      status.teamReady = rows[0].n > 0;
       status.dbConnected = true;
     } catch (e) {
       status.error = e && e.message ? e.message : "DB 연결 실패";

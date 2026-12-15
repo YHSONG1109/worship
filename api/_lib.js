@@ -110,21 +110,41 @@ export function clearCookie() {
 }
 
 // ---------- schema ----------
+// One team per deployment. Members join with an invite code (no password);
+// the owner has a password. All worship data is shared by the whole team.
+export const SHARED_ID = 0;
+
 let ensured = false;
 export async function ensureTables() {
   if (ensured) return;
   const db = getPool();
 
   await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_users (
-      id SERIAL PRIMARY KEY,
-      username TEXT UNIQUE NOT NULL,
-      pw_hash TEXT NOT NULL,
-      pw_salt TEXT NOT NULL,
+    CREATE TABLE IF NOT EXISTS worship_team (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      name TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
-
+  await db.sql`
+    CREATE TABLE IF NOT EXISTS worship_members (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'member',
+      pw_hash TEXT,
+      pw_salt TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await db.sql`
+    CREATE TABLE IF NOT EXISTS worship_invites (
+      code TEXT PRIMARY KEY,
+      label TEXT NOT NULL DEFAULT '',
+      uses INTEGER NOT NULL DEFAULT 0,
+      revoked BOOLEAN NOT NULL DEFAULT false,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_data (
       key TEXT NOT NULL,
@@ -132,11 +152,9 @@ export async function ensureTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
-
-  // upgrade the single-tenant table from earlier versions
   await db.sql`ALTER TABLE worship_data ADD COLUMN IF NOT EXISTS user_id INTEGER`;
 
-  // old table had key as the sole primary key; move to (user_id, key)
+  // earlier versions had key as the sole primary key; move to (user_id, key)
   const { rows: pk } = await db.sql`
     SELECT constraint_name FROM information_schema.table_constraints
     WHERE table_name = 'worship_data' AND constraint_type = 'PRIMARY KEY'
@@ -146,8 +164,7 @@ export async function ensureTables() {
       SELECT column_name FROM information_schema.key_column_usage
       WHERE constraint_name = ${pk[0].constraint_name}
     `;
-    const names = cols.map((c) => c.column_name);
-    if (!names.includes("user_id")) {
+    if (!cols.map((c) => c.column_name).includes("user_id")) {
       await db.query(`ALTER TABLE worship_data DROP CONSTRAINT "${pk[0].constraint_name}"`);
     }
   }
@@ -159,36 +176,32 @@ export async function ensureTables() {
   ensured = true;
 }
 
-// ---------- shared vs personal data ----------
-// The score/lyric/hymn library is common to everyone (user_id = SHARED_ID),
-// while setlists — and therefore the stats derived from them — stay personal.
-export const SHARED_ID = 0;
-
-export function isSharedKey(key) {
-  return (
-    key === "lyrics" ||
-    key === "hymnLyrics" ||
-    key === "scoreIndex" ||
-    key === "hymnScoreIndex" ||
-    key.startsWith("score:") ||
-    key.startsWith("hymnScore:")
-  );
-}
-
-export function ownerFor(key, userId) {
-  return isSharedKey(key) ? SHARED_ID : userId;
-}
-
-// Data saved before accounts existed has user_id IS NULL.
-// Shared material becomes the common library; setlists go to the first account.
-export async function claimLegacyRows(userId) {
+// Rows saved by older versions: pre-accounts rows (user_id NULL) and the first
+// account's personal setlists become the team's shared data. Runs once, at team setup.
+export async function adoptLegacyData() {
   const db = getPool();
-  const { rows } = await db.sql`SELECT key FROM worship_data WHERE user_id IS NULL`;
-  let n = 0;
-  for (const r of rows) {
-    const owner = ownerFor(r.key, userId);
-    await db.sql`UPDATE worship_data SET user_id = ${owner} WHERE user_id IS NULL AND key = ${r.key}`;
-    n++;
-  }
-  return n;
+  await db.sql`UPDATE worship_data SET user_id = ${SHARED_ID}
+    WHERE user_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${SHARED_ID} AND w.key = worship_data.key)`;
+  await db.sql`UPDATE worship_data SET user_id = ${SHARED_ID}
+    WHERE key = 'setlists' AND user_id = (
+      SELECT MIN(user_id) FROM worship_data WHERE key = 'setlists' AND user_id > 0
+    ) AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${SHARED_ID} AND w.key = 'setlists')`;
+}
+
+// The signed-in member (row) or null. A removed member's cookie stops working.
+export async function currentMember(req) {
+  const id = currentUserId(req);
+  if (!id) return null;
+  const { rows } = await getPool().sql`SELECT id, name, role FROM worship_members WHERE id = ${id}`;
+  return rows[0] || null;
+}
+
+// 8 chars from an alphabet without look-alikes (0/O, 1/I/L)
+export function newInviteCode() {
+  const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const b = crypto.randomBytes(8);
+  let out = "";
+  for (let i = 0; i < 8; i++) out += A[b[i] % A.length];
+  return out;
 }
