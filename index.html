@@ -2374,14 +2374,15 @@ function paintClock(){
 }
 async function loadWeather(){
   const set = (txt) => { const e = document.getElementById("clock-w"); if (e) e.textContent = txt; };
-  const pos = await new Promise(ok => navigator.geolocation
-    ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok([37.57, 126.98]), { timeout: 8000, maximumAge: 3600000 })
-    : ok([37.57, 126.98]));   // shortcut: falls back to Seoul when location is denied
-  try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,weather_code`);
-    const c = (await r.json()).current;
-    set(`${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°`);
-  } catch (e) { set(""); }
+  const show = async (lat, lon) => {
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
+      const c = (await r.json()).current;
+      set(`${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°`);
+    } catch (e) { set(""); }
+  };
+  await show(37.2747, 127.1157);   // default: 용인 기흥구, replaced by the real location if the phone allows it
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => show(p.coords.latitude, p.coords.longitude), () => {}, { timeout: 8000, maximumAge: 3600000 });
 }
 paintClock(); setInterval(paintClock, 20000);
 setInterval(() => { if (isAuthed) loadWeather(); }, 30 * 60000);
