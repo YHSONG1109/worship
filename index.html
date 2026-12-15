@@ -910,12 +910,13 @@ function render(){
   else if(state.tab==="hymn") content.innerHTML=renderHymn();
   else if(state.tab==="stats") content.innerHTML=renderStats();
   else if(state.tab==="admin"){ content.innerHTML=`<p class="eyebrow">ADMIN</p><h2 class="section-title">관리자</h2><h3 style="margin:14px 0 8px;">초대코드 · 팀원</h3><div id="team-body"><p class="warn">불러오는 중...</p></div>${profileFooter()}`; loadTeam(); return; }
+  else if(state.tab==="share"){ content.innerHTML=renderShare(); bindShare(); return; }
   else if(state.tab==="chat"){ content.innerHTML=renderChat(); bindChat(); return; }
   bindContentEvents();
 }
-const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["stats","📊","통계"],["admin","🔑","관리자"]];
+const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["admin","🔑","관리자"]];
 // the leader (who made the invite codes) sees everything; invited members only see these three
-const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => ["home","score","chat"].includes(t[0]));
+const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => ["home","score","chat","share"].includes(t[0]));
 const profileFooter = () => `<p class="warn" style="margin:24px 0 0;text-align:center;">${esc(currentUser)}${currentPart ? " · " + esc(currentPart) : ""}${isOwner ? " · 관리자" : ""} · <button class="linkbtn" data-logout>로그아웃</button></p>`;
 function renderTabs(){
   document.getElementById("tabs").innerHTML = visibleTabs().map(([id,icon,label])=>
@@ -952,7 +953,6 @@ function renderHome(){
   };
   const totalFor = (entry) => entry.songs.length + (entry.hymns?entry.hymns.length:0) + (entry.decisions?entry.decisions.length:0);
 
-  const prevEntry = state.setlists.filter(e=>parseISO(e.date)<sun && (!thisWeek || e.id!==thisWeek.id)).sort((a,b)=>parseISO(b.date)-parseISO(a.date))[0] || null;
   let leftHtml="";
   if(thisWeek){
     leftHtml = setlistCardHtml(thisWeek, true) + presentBtnHtml(thisWeek, scoreCountFor(thisWeek), totalFor(thisWeek));
@@ -961,7 +961,7 @@ function renderHome(){
   } else {
     leftHtml = emptyHtml("🎼","등록된 콘티가 없어요","콘티 탭에서 새 콘티를 추가해보세요");
   }
-  if(prevEntry) leftHtml += `<h3 class="section-title" style="font-size:17px;margin:22px 0 10px;">지난주 콘티</h3>` + setlistCardHtml(prevEntry,false) + presentBtnHtml(prevEntry, scoreCountFor(prevEntry), totalFor(prevEntry));
+
 
   const calCells = grid.map(d=>{
     if(!d) return `<div></div>`;
@@ -2411,10 +2411,54 @@ function paintBell(){
   b.textContent = chat.unread.length > 99 ? "99+" : chat.unread.length;
   b.classList.toggle("on", chat.unread.length > 0);
 }
+// ---------- 묵상나눔: free-form posts, YouTube links in a post play in the same player ----------
+const share = { posts: [], me: 0 };
+function postBodyHtml(body){
+  let out = "", last = 0, btns = "";
+  body.replace(/https?:\/\/[^\s<]+/g, (u, at) => {
+    out += esc(body.slice(last, at)) + `<a class="ylink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+    last = at + u.length;
+    if (ytId(u) || ytListId(u)) btns += `<button class="btn btn-brass" style="margin:8px 8px 0 0;" data-play-url="${esc(u)}" data-label="묵상나눔">▶ 찬양 묵상 듣기</button>`;
+    return u;
+  });
+  return out + esc(body.slice(last)) + (btns ? `<div>${btns}</div>` : "");
+}
+function renderShare(){
+  return `<p class="eyebrow">SHARE</p><h2 class="section-title">묵상나눔</h2>
+    <form id="share-form" style="margin:0 0 16px;"><textarea id="share-in" rows="4" maxlength="3000" placeholder="오늘의 묵상을 자유롭게 나눠주세요. 찬양 묵상은 유튜브 링크를 붙여넣으면 여기서 바로 들을 수 있어요." style="width:100%;border-radius:16px;font-size:16px;"></textarea>
+    <button class="btn btn-brass" type="submit" style="margin-top:8px;">올리기</button></form>
+    <div id="share-list"><p class="warn">불러오는 중...</p></div>`;
+}
+function paintShare(){
+  const el = document.getElementById("share-list"); if (!el) return;
+  el.innerHTML = share.posts.length ? share.posts.map(m => `<div class="card" style="margin-bottom:12px;">
+      <p class="warn" style="margin:0 0 6px;">${partIcon(m.part)} <b>${esc(m.name)}</b> · ${fmtMsgTime(m.created_at)}${m.member_id === share.me || isOwner ? ` · <button class="linkbtn" data-del-post="${m.id}">삭제</button>` : ""}</p>
+      <div style="white-space:pre-wrap;word-break:break-word;line-height:1.7;font-size:15px;">${postBodyHtml(m.body)}</div></div>`).join("")
+    : `<p class="warn" style="text-align:center;">아직 올라온 묵상이 없어요. 첫 묵상을 나눠주세요!</p>`;
+}
+async function loadShare(){
+  try { const d = await api("/api/posts"); share.posts = d.posts; share.me = d.me; if (state.tab === "share") paintShare(); }
+  catch (e) { const el = document.getElementById("share-list"); if (el) el.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`; }
+}
+function bindShare(){
+  paintShare(); loadShare();
+  clearInterval(share.timer); share.timer = setInterval(() => { if (state.tab !== "share") clearInterval(share.timer); else if (document.visibilityState === "visible") loadShare(); }, 30000);
+  document.getElementById("share-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("share-in"), body = inp.value.trim(); if (!body) return;
+    try { await api("/api/posts", { method: "POST", body: JSON.stringify({ body }) }); inp.value = ""; loadShare(); }
+    catch (err) { toastMsg("올리지 못했어요: " + (err.message || "오류")); }
+  };
+  document.getElementById("share-list").onclick = async (e) => {
+    const b = e.target.closest("[data-del-post]"); if (!b || !confirm("이 묵상을 삭제할까요?")) return;
+    try { await api("/api/posts?id=" + b.dataset.delPost, { method: "DELETE" }); share.posts = share.posts.filter(x => String(x.id) !== b.dataset.delPost); paintShare(); }
+    catch (err) { toastMsg("삭제하지 못했어요: " + (err.message || "오류")); }
+  };
+}
 function renderChat(){
   return `<p class="eyebrow">MESSENGER</p><h2 class="section-title">메신저</h2>
     <div class="chat-list" id="chat-list"></div>
-    <p class="warn" style="margin:0;text-align:center;font-size:11px;">${isOwner ? "메시지를 길게 누르면 삭제할 수 있어요 (관리자는 모든 메시지)" : "내 메시지를 길게 누르면 삭제할 수 있어요"}</p>
+    <p class="warn" style="margin:0;text-align:center;font-size:11px;">${isOwner ? "메시지를 길게 누르면 삭제할 수 있어요" : "내 메시지를 길게 누르면 삭제할 수 있어요"}</p>
     <form class="chat-form" id="chat-form"><textarea id="chat-in" rows="1" maxlength="1000" placeholder="팀에게 메시지 남기기"></textarea>
     <button class="btn btn-brass" type="submit">보내기</button></form>`;
 }
@@ -2568,12 +2612,13 @@ function ytApi(){
 }
 const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
-async function startEntry(entryId){
+function startEntry(entryId){
   const e = state.setlists.find(x => String(x.id) === String(entryId));
-  if (!e) return;
-  const links = e.youtubeLinks || [];
+  if (e) startLinks(e.youtubeLinks || [], e.date + " 콘티");
+}
+async function startLinks(links, label){
   if (!links.some(u => ytId(u) || ytListId(u))) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 또는 재생목록 링크만 지원해요)"); return; }
-  yt.q = []; yt.label = e.date + " 콘티"; yt.errs = 0;
+  yt.q = []; yt.label = label; yt.errs = 0;
   document.body.classList.add("has-player");
   $("np").classList.add("open"); $("np").classList.remove("showq");
   $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중...";
@@ -2699,7 +2744,7 @@ function paintPlayer(){
   const sk = $("np-seek");
   sk.addEventListener("input", () => { yt.seeking = true; $("np-cur").textContent = fmtT(yt.p.getDuration() * sk.value / 1000); });
   sk.addEventListener("change", () => { yt.p.seekTo(yt.p.getDuration() * sk.value / 1000, true); yt.seeking = false; });
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-listen]"); if (b) startEntry(b.dataset.listen); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-listen]"); if (b) startEntry(b.dataset.listen); const u = e.target.closest("[data-play-url]"); if (u) startLinks([u.dataset.playUrl], u.dataset.label || "묵상나눔"); });
   if ("mediaSession" in navigator) {
     const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
     h("play", () => yt.p && yt.p.playVideo()); h("pause", () => yt.p && yt.p.pauseVideo());
