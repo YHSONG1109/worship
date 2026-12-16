@@ -18,6 +18,20 @@ export default async function handler(req, res) {
       } else if (b.action === "leader-invite" && m.is_super) {
         const label = String(b.label || "").trim().slice(0, 30);
         await db.sql`INSERT INTO worship_invites (code, label, kind) VALUES (${newInviteCode()}, ${label}, 'leader')`;
+      } else if (b.action === "rename") {
+        const name = String(b.name || "").trim().slice(0, 30);
+        const tid = m.is_super && b.teamId ? Number(b.teamId) : m.team_id;
+        if (!name) return res.status(400).json({ error: "팀 이름을 입력해주세요." });
+        await db.sql`UPDATE worship_teams SET name = ${name} WHERE id = ${tid}`;
+      } else if (b.action === "delete-team" && m.is_super) {
+        const tid = Number(b.teamId);
+        if (tid === m.team_id) return res.status(400).json({ error: "지금 들어와 있는 팀은 지울 수 없어요. 다른 팀으로 전환한 뒤 지워주세요." });
+        await db.sql`DELETE FROM worship_data WHERE user_id = ${-tid} OR user_id IN (SELECT id FROM worship_members WHERE team_id = ${tid})`;
+        await db.sql`DELETE FROM worship_messages WHERE team_id = ${tid}`;
+        await db.sql`DELETE FROM worship_posts WHERE team_id = ${tid}`;
+        await db.sql`DELETE FROM worship_invites WHERE team_id = ${tid}`;
+        await db.sql`DELETE FROM worship_members WHERE team_id = ${tid}`;
+        await db.sql`DELETE FROM worship_teams WHERE id = ${tid}`;
       } else if (b.action === "tabs") {
         const ok = ["contee", "score", "hymn", "lyrics", "chat", "share", "stats"];
         const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((t) => ok.includes(t));
