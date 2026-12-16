@@ -18,6 +18,10 @@ export default async function handler(req, res) {
       } else if (b.action === "leader-invite" && m.is_super) {
         const label = String(b.label || "").trim().slice(0, 30);
         await db.sql`INSERT INTO worship_invites (code, label, kind) VALUES (${newInviteCode()}, ${label}, 'leader')`;
+      } else if (b.action === "tabs") {
+        const ok = ["contee", "score", "hymn", "lyrics", "chat", "share", "stats"];
+        const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((t) => ok.includes(t));
+        await db.sql`UPDATE worship_teams SET tabs = ${JSON.stringify(tabs)} WHERE id = ${m.team_id}`;
       } else if (b.action === "revoke") {
         await db.sql`UPDATE worship_invites SET revoked = true WHERE code = ${String(b.code)} AND (team_id = ${m.team_id} OR (kind = 'leader' AND ${!!m.is_super}))`;
       } else if (b.action === "remove") {
@@ -31,7 +35,10 @@ export default async function handler(req, res) {
 
     const { rows: invites } = await db.sql`SELECT code, label, uses, revoked FROM worship_invites WHERE kind = 'member' AND team_id = ${m.team_id} ORDER BY created_at DESC`;
     const { rows: members } = await db.sql`SELECT id, name, role, part, created_at FROM worship_members WHERE team_id = ${m.team_id} ORDER BY id`;
-    const out = { invites, members };
+    const { rows: tt } = await db.sql`SELECT tabs FROM worship_teams WHERE id = ${m.team_id}`;
+    let tabs = null;
+    try { tabs = JSON.parse(tt[0].tabs); } catch (e) {}
+    const out = { invites, members, tabs };
     if (m.is_super) {
       out.leaderInvites = (await db.sql`SELECT code, label, uses, revoked FROM worship_invites WHERE kind = 'leader' ORDER BY created_at DESC`).rows;
       out.teams = (await db.sql`SELECT t.id, t.name, (SELECT string_agg(name, ', ') FROM worship_members WHERE team_id = t.id AND role = 'owner') AS leaders,

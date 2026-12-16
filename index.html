@@ -297,6 +297,10 @@
   .sheet.open{display:flex;}
   .sheet-card{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));}
   @media(min-width:640px){.sheet{align-items:center;}.sheet-card{border-radius:24px;}}
+  .tabset{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:6px;}
+  .tabset label{font-size:14px;display:flex;align-items:center;gap:5px;}
+  .tabset input{width:auto;margin:0;}
+  #team-title{cursor:pointer;}
   .sheet-card h3{margin:0 0 12px;font-size:17px;}
   .sheet-card .btn{width:100%;justify-content:flex-start;margin-bottom:8px;}
   .user-chip{font-size:13px;color:var(--ink-sub);margin:0 0 14px;}
@@ -350,6 +354,11 @@
     <main><div class="tab-content" id="content"></div></main>
   </div>
 </div>
+
+<div class="sheet" id="sheet-teams"><div class="sheet-card">
+  <h3>팀 전환</h3>
+  <div id="teams-body"></div>
+</div></div>
 
 <div class="sheet" id="sheet-bell"><div class="sheet-card">
   <h3>알림</h3>
@@ -741,7 +750,8 @@ async function refreshFromServer(silent){
   try {
     if (!silent) setStatus("불러오는 중...");
     await loadAll();
-    render();
+    // these tabs load their own data; redrawing would blank them every 30s
+    if (!["admin", "chat", "share"].includes(state.tab)) render();
     setStatus("");
   } catch (e) {
     if (!silent) setStatus("불러오기 실패: " + (e && e.message ? e.message : "오류"), true);
@@ -769,6 +779,9 @@ setInterval(() => {
 // ---------- login gate ----------
 let isAuthed = false;
 let isOwner = false;
+let teamTabs = null;      // tabs the leader lets members see (null = defaults)
+let myTeams = [];         // teams this leader runs (for the switcher)
+let teamId = 0;
 let currentUser = "";
 let teamName = "";
 const PARTS = ["싱어","일렉","통기타","베이스","키보드","신디","드럼"];
@@ -789,10 +802,11 @@ function showApp(b){
   currentUser = b.name || "";
   currentPart = b.part || "";
   teamName = b.teamName || teamName;
+  teamTabs = b.tabs || null; myTeams = b.teams || []; teamId = b.teamId || 0;
   window.__userNo = b.userId || 0;
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("app-screen").style.display = "block";
-  document.getElementById("team-title").textContent = teamName || "찬양팀";
+  document.getElementById("team-title").textContent = (teamName || "찬양팀") + (isOwner ? " ▾" : "");
   startChat();
   loadWeather();
 }
@@ -872,6 +886,10 @@ async function submitAuth(){
 
 async function doLogout(){
   await fetch("/api/auth", { method: "DELETE" });
+  await resetClient();
+}
+async function resetClient(){
+  state.tab = "home";
   state.setlists = []; state.scores = {}; state.lyrics = {};
   state.hymnScores = {}; state.hymnLyrics = {}; myAnn = {};
   lastSaved = {}; pendingDirty = false;
@@ -885,6 +903,18 @@ async function doLogout(){
 
 // ---------- sheets (menu / team) ----------
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(e => e.classList.remove("open")); }
+function openTeams(){
+  document.getElementById("teams-body").innerHTML =
+    myTeams.map(t => `<button class="btn ${t.id === teamId ? "btn-brass" : "btn-light"}" data-switch-team="${t.id}">${t.id === teamId ? "✓ " : ""}${esc(t.name)}</button>`).join("") +
+    `<button class="btn btn-light" id="team-new">＋ 새 찬양팀 만들기</button>`;
+  openSheet("sheet-teams");
+}
+async function authPost(body){
+  const res = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) { alert(out.error || "실패했어요."); return false; }
+  closeSheets(); await resetClient(); return true;
+}
 function openSheet(id){ closeSheets(); document.getElementById(id).classList.add("open"); }
 
 async function loadTeam(body){
@@ -900,6 +930,9 @@ async function loadTeam(body){
          <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">사용 중인 초대코드가 없어요.</p>`}
        <div class="row" style="margin:10px 0 18px;"><input type="text" id="inv-label" placeholder="메모 (예: 1팀)" maxlength="30" style="flex:1;min-width:0;">
          <button class="btn btn-brass" id="inv-new" style="width:auto;margin:0;">+ 새 코드</button></div>
+       <h3 style="margin-top:18px;">팀원에게 보이는 탭</h3>
+       <p class="warn" style="margin:0 0 8px;">우리 팀 팀원이 볼 수 있는 탭을 고르세요. (이번주는 항상 보여요)</p>
+       <div class="tabset">${ALL_TABS.filter(t => !["home","admin"].includes(t[0])).map(t => `<label><input type="checkbox" data-tabset="${t[0]}" ${(d.tabs || DEFAULT_MEMBER_TABS).includes(t[0]) ? "checked" : ""}> ${t[1]} ${t[2]}</label>`).join("")}</div>
        ${d.teams ? `<h3>총관리자 · 팀 ${d.teams.length}개</h3>
          <p class="warn" style="margin:0 0 10px;">팀장 초대코드를 받은 사람이 자기 팀을 만들고, 그 팀의 관리자(팀장)가 돼요. 팀 데이터는 서로 보이지 않아요. 코드는 한 번만 쓸 수 있어요.</p>
          ${d.leaderInvites.filter(i => !i.revoked).map(i => `<div class="inv"><span class="code">${esc(i.code)}</span>
@@ -946,7 +979,8 @@ function render(){
 }
 const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["admin","🔑","관리자"]];
 // the leader (who made the invite codes) sees everything; invited members only see these three
-const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => ["home","score","chat","share"].includes(t[0]));
+const DEFAULT_MEMBER_TABS = ["score","chat","share"];
+const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => t[0] === "home" || (teamTabs || DEFAULT_MEMBER_TABS).includes(t[0]));
 const profileFooter = () => `<p class="warn" style="margin:24px 0 0;text-align:center;">${esc(currentUser)}${currentPart ? " · " + esc(currentPart) : ""}${isOwner ? " · 관리자" : ""} · <button class="linkbtn" data-logout>로그아웃</button></p>`;
 function renderTabs(){
   document.getElementById("tabs").innerHTML = visibleTabs().map(([id,icon,label])=>
@@ -2579,10 +2613,21 @@ window.addEventListener("focus", () => { if (isAuthed) pollChat(); });
 // ---------- init ----------
 document.getElementById("login-btn").onclick = submitAuth;
 document.getElementById("lg-switch").onclick = () => { loginMode = loginMode === "join" ? "owner" : "join"; renderLogin(); };
+document.getElementById("team-title").onclick = () => { if (isOwner) openTeams(); };
+document.getElementById("teams-body").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.switchTeam) { if (Number(b.dataset.switchTeam) !== teamId) await authPost({ action: "switch", teamId: Number(b.dataset.switchTeam) }); else closeSheets(); }
+  else if (b.id === "team-new") { const n = (prompt("새 찬양팀 이름") || "").trim(); if (n) await authPost({ action: "newteam", teamName: n }); }
+});
 document.getElementById("lg-switch2").onclick = () => { loginMode = "leader"; renderLogin(); };
 document.querySelectorAll(".sheet").forEach(sh => sh.addEventListener("click", (e) => {
   if (e.target === sh || e.target.closest("[data-close]")) sh.classList.remove("open");
 }));
+document.getElementById("content").addEventListener("change", (e) => {
+  if (state.tab !== "admin" || e.target.dataset.tabset === undefined) return;
+  const tabs = [...document.querySelectorAll("[data-tabset]")].filter(x => x.checked).map(x => x.dataset.tabset);
+  loadTeam({ action: "tabs", tabs });
+});
 document.getElementById("content").addEventListener("click", (e) => {
   if (state.tab !== "admin") return;
   const t = e.target.closest("button"); if (!t) return;
