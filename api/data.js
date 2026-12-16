@@ -15,13 +15,17 @@ export default async function handler(req, res) {
     }
     const db = getPool();
     // "personal:*" keys (private handwriting) belong to this member only; everything else is team-wide
-    const SID = sharedId(me);
-    const ownerOf = (key) => (key.startsWith("personal:") ? me.id : SID);
+    // team-only keys (콘티, 송폼/필기 per team); everything else is the leader's shared library
+    const isTeamKey = (key) => key === "setlists" || key.startsWith("tf:");
+    const ownerOf = (key) => (key.startsWith("personal:") ? me.id : isTeamKey(key) ? -me.team_id : sharedId(me));
 
     if (req.method === "GET") {
       // the whole team shares one data set
       const { rows } = await db.sql`
-        SELECT key, value FROM worship_data WHERE user_id = ${SID} OR (user_id = ${me.id} AND key LIKE 'personal:%')
+        SELECT key, value FROM worship_data
+        WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
+           OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
+           OR (user_id = ${me.id} AND key LIKE 'personal:%')
       `;
       const out = {};
       for (const r of rows) out[r.key] = r.value;
