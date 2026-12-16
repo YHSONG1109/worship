@@ -681,7 +681,6 @@ async function api(path, options){
 function buildServerMap(){
   const map = {};
   map["setlists"] = state.setlists;
-  map["tf:formParts"] = state.formParts || [];
   map["personal:ann"] = myAnn;   // stored per member, never shared
   map["lyrics"] = state.lyrics;
   map["hymnLyrics"] = state.hymnLyrics;
@@ -691,7 +690,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     scoreIndex[title] = rec.keyId;
     map[SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {} };
+    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [] };
   });
   map["scoreIndex"] = scoreIndex;
 
@@ -700,7 +699,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     hymnIndex[title] = rec.keyId;
     map[HYMN_SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {} };
+    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [] };
   });
   map["hymnScoreIndex"] = hymnIndex;
 
@@ -761,6 +760,7 @@ function scoreRec(data, prefix, keyId){
     keyId, images: g.images || [], g: { songForm: g.songForm || "", ann: g.ann || {} },
     songForm: o ? (o.songForm || "") : legacy ? (g.songForm || "") : "",
     ann: o ? (o.ann || {}) : legacy ? (g.ann || {}) : {},
+    parts: o ? (o.parts || []) : [],
   };
 }
 async function loadAll(){
@@ -771,7 +771,6 @@ async function loadAll(){
   myAnn = data["personal:ann"] && typeof data["personal:ann"] === "object" ? data["personal:ann"] : {};
 
   state.setlists = Array.isArray(data.setlists) ? data.setlists : [];
-  state.formParts = Array.isArray(data["tf:formParts"]) ? data["tf:formParts"] : [];
   state.lyrics = data.lyrics && typeof data.lyrics === "object" ? data.lyrics : {};
   state.hymnLyrics = data.hymnLyrics && typeof data.hymnLyrics === "object" ? data.hymnLyrics : {};
 
@@ -937,7 +936,7 @@ async function doLogout(){
 }
 async function resetClient(){
   state.tab = "home";
-  state.setlists = []; state.formParts = []; state.scores = {}; state.lyrics = {};
+  state.setlists = []; state.scores = {}; state.lyrics = {};
   state.hymnScores = {}; state.hymnLyrics = {}; myAnn = {};
   lastSaved = {}; pendingDirty = false;
   currentUser = ""; currentPart = "";
@@ -1001,18 +1000,24 @@ async function loadTeam(body){
     box.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`;
   }
 }
-// copy a 콘티 (and the 송폼/필기 of its songs where the target has none) to another team of this leader
+// copy a 콘티 with its 악보/가사/송폼 (not 필기) to another team of this leader
 async function copyEntry(entry){
   if (!entry) return;
   const others = myTeams.filter(t => t.id !== teamId);
   const pick = others.length === 1 ? others[0] : others[(parseInt(prompt("어느 팀에 복사할까요? 번호를 입력하세요\n" + others.map((t, i) => `${i + 1}. ${t.name}`).join("\n"), "1"), 10) || 0) - 1];
   if (!pick || !confirm(`${entry.date} 콘티를 "${pick.name}" 팀에 복사할까요?`)) return;
-  const overlays = {};
-  const add = (store, prefix, titles) => (titles || []).forEach(t => { const r = store[t]; if (r && r.keyId) overlays[TF + prefix + r.keyId] = { songForm: r.songForm || "", ann: r.ann || {} }; });
-  add(state.scores, SCORE_PREFIX, [...entry.songs, ...(entry.decisions || [])]); add(state.hymnScores, HYMN_SCORE_PREFIX, entry.hymns);
+  // everything of the 콘티 except 필기 (handwriting); 악보에 찍은 송폼 표시(s:)는 같이 가요
+  const records = [], lyr = {}, hlyr = {};
+  const grab = (hymn, titles) => (titles || []).forEach(t => {
+    const r = (hymn ? state.hymnScores : state.scores)[t];
+    if (r) { const ann = {}; Object.keys(r.ann || {}).forEach(k => { if (k.startsWith("s:")) ann[k] = r.ann[k]; }); records.push({ hymn, title: t, images: r.images || [], songForm: r.songForm || "", ann, parts: r.parts || [] }); }
+    const l = (hymn ? state.hymnLyrics : state.lyrics)[t]; if (l) (hymn ? hlyr : lyr)[t] = l;
+  });
+  grab(false, [...entry.songs, ...(entry.decisions || [])]); grab(true, entry.hymns);
+  const overlays = { records, lyrics: lyr, hymnLyrics: hlyr };
   try {
-    let out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, overlays }) });
-    if (out.exists && confirm(`"${pick.name}" 팀에 ${entry.date} 콘티가 이미 있어요. 덮어쓸까요?`)) out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, overlays, force: true }) });
+    let out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, ...overlays }) });
+    if (out.exists && confirm(`"${pick.name}" 팀에 ${entry.date} 콘티가 이미 있어요. 덮어쓸까요?`)) out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, ...overlays, force: true }) });
     if (out.ok) alert(`"${pick.name}" 팀에 복사했어요. 팀 전환(상단 팀 이름)에서 확인할 수 있어요.`);
   } catch (e) { alert(e.message || "복사하지 못했어요."); }
 }
@@ -1192,7 +1197,6 @@ function renderContee(){
         <select id="month-filter"><option value="all">전체 월</option>${MONTH_KR.map((m,i)=>`<option value="${pad2(i+1)}" ${ui.monthFilter===pad2(i+1)?'selected':''}>${m}</option>`).join("")}</select>
       </div>
     </div>
-    <p class="warn" style="margin-bottom:10px;">기본으로 이번 달 콘티가 보여요. 🌐 콘티는 <b>팀 모두가 함께</b> 보고 고쳐요.</p>
     ${filtered.length===0 ? emptyHtml("🎼","조건에 맞는 콘티가 없어요","필터를 바꾸거나 새 콘티를 추가해보세요") : `
       <div style="display:flex;flex-direction:column;gap:12px;">
         ${filtered.map(entry=>{
@@ -1282,7 +1286,6 @@ function renderScore(){
       <button class="btn btn-dark" id="score-add-song">+ 곡 추가</button>
     </div>
   </div>
-  <p class="warn">🌐 악보는 <b>팀 모두가 함께</b> 쓰는 자료예요.</p>
   <div style="margin-top:12px;">
   ${list.length===0 ? emptyHtml("🎵","등록된 악보가 없어요","위에서 곡을 추가하고 악보 이미지를 올려보세요") : `
     <div class="accordion">
@@ -1345,7 +1348,6 @@ function renderLyrics(){
       <input type="text" id="lyrics-new-title" placeholder="새 곡 제목 추가" style="flex:1;" />
       <button class="btn btn-dark" id="lyrics-add-song">+ 곡 추가</button>
     </div>
-    <p class="warn">🌐 가사는 <b>팀 모두가 함께 쓰는 자료</b>예요.</p>
   </div>
   ${list.length===0 ? emptyHtml("📄","등록된 가사가 없어요","위에서 곡을 추가하고 가사를 작성해보세요") : `
     <div class="accordion">
@@ -1396,7 +1398,7 @@ function renderHymn(){
     <h2 class="section-title" style="margin:0;">찬송가 보관함</h2>
     <input type="search" id="hymn-search" placeholder="장 번호 또는 제목 검색" value="${esc(ui.search)}" style="width:220px;" />
   </div>
-  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.<br>🌐 가사·악보·목록은 팀 모두가 함께 써요.</p>
+  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.</p>
   ${list.length===0 ? emptyHtml("📖","등록된 찬송가가 없어요","콘티 추가 시 찬송가 항목에 입력해보세요") : `
     <div class="accordion">
       ${list.map(item=>{
@@ -1994,11 +1996,12 @@ function escapeHtmlStr(s){ const d=document.createElement("div"); d.textContent=
 //   악보에 표시 = pick a part, then tap the score to stamp it there (shared)   /   송폼 순서 = build the order of the song
 const FORM_BTNS = ["Intro","V","B","C","Inter","Outro"];
 let formMode = "stamp";
-// parts this team added itself ([{t:"Pre", c:"#hex"}]), kept per team under tf:formParts
+// parts added for ONE song ([{t:"Pre", c:"#hex"}]) live on that song's record (rec.parts); curParts is the song being drawn
+let curParts = [];
 const FORM_COLORS = ["#6B7280","#2F6FE4","#0EA5E9","#12A150","#F59E0B","#E5483A","#EC4899","#8B5CF6"];
 let formAdd = { open: false, text: "", color: FORM_COLORS[5], manage: false };
 function formColor(t){
-  const custom = (state.formParts || []).find(p => p.t === t);
+  const custom = curParts.find(p => p.t === t);
   if (custom) return custom.c;
   t = t.toLowerCase();
   if (t.startsWith("intro")) return "#6B7280";
@@ -2011,15 +2014,16 @@ function formColor(t){
 }
 const formChipsHtml = (str) => String(str || "").split(/\s+/).filter(Boolean).map(t => `<span class="fchip" style="background:${formColor(t)}">${esc(t)}</span>`).join("");
 function paintForm(cur, rec, isHymn){
+  curParts = rec.parts || [];
   const bar = document.getElementById("p-formbar"), pal = document.getElementById("p-formpal");
   bar.innerHTML = formChipsHtml(rec.songForm) || `<span class="fempty">송폼 순서 없음</span>`;
   const stamp = formMode === "stamp";
   pal.innerHTML = `<div class="fseg"><button class="${stamp ? "on" : ""}" data-fm="stamp">📍 악보에 표시</button><button class="${stamp ? "" : "on"}" data-fm="seq">🔢 송폼 순서</button></div>
     <div class="frow">${FORM_BTNS.map(t => `<button style="background:${formColor(t)}" class="${stamp && draw.stamp === t ? "sel" : ""}" data-ft="${t}">${t}</button>`).join("")}
-    ${(state.formParts || []).map(p => formAdd.manage
+    ${curParts.map(p => formAdd.manage
       ? `<button style="background:${p.c}" data-fdel="${esc(p.t)}">${esc(p.t)} ✕</button>`
       : `<button style="background:${p.c}" class="${stamp && draw.stamp === p.t ? "sel" : ""}" data-ft="${esc(p.t)}">${esc(p.t)}</button>`).join("")}
-    <button class="fx" data-fadd="1">＋ 추가</button>${(state.formParts || []).length ? `<button class="fx" data-fmanage="1">${formAdd.manage ? "완료" : "삭제"}</button>` : ""}
+    <button class="fx" data-fadd="1">＋ 추가</button>${curParts.length ? `<button class="fx" data-fmanage="1">${formAdd.manage ? "완료" : "삭제"}</button>` : ""}
     ${stamp ? "" : `<button class="fx" data-ft="-">← 지움</button><button class="fx" data-ft="x">모두</button>`}</div>
     ${formAdd.open ? `<div class="fadd"><input id="fp-text" maxlength="8" placeholder="문자 (예: Pre, 간주)" value="${esc(formAdd.text)}">
       <span class="fcols">${FORM_COLORS.map(c => `<i style="background:${c}" class="${formAdd.color === c ? "sel" : ""}" data-fcol="${c}"></i>`).join("")}</span>
@@ -2034,12 +2038,13 @@ function paintForm(cur, rec, isHymn){
     if (e.target.closest("[data-fmanage]")) { formAdd.manage = !formAdd.manage; return repaint(); }
     const col = e.target.closest("[data-fcol]"); if (col) { keepText(); formAdd.color = col.dataset.fcol; return repaint(); }
     const del = e.target.closest("[data-fdel]");
-    if (del) { state.formParts = state.formParts.filter(p => p.t !== del.dataset.fdel); if (draw.stamp === del.dataset.fdel) draw.stamp = null; scheduleSave(); return repaint(); }
+    const sr = () => { const st = isHymn ? state.hymnScores : state.scores; if (!st[cur.title]) st[cur.title] = { keyId: uid(), images: [], songForm: "" }; return st[cur.title]; };
+    if (del) { const R = sr(); R.parts = (R.parts || []).filter(p => p.t !== del.dataset.fdel); if (draw.stamp === del.dataset.fdel) draw.stamp = null; scheduleSave(); return paintForm(cur, R, isHymn); }
     if (e.target.closest("[data-fok]")) {
       keepText(); const t = formAdd.text.trim().replace(/\s+/g, "");
       if (!t) return;
-      state.formParts = (state.formParts || []).filter(p => p.t !== t).concat({ t, c: formAdd.color });
-      formAdd.text = ""; formAdd.open = false; scheduleSave(); return repaint();
+      const R = sr(); R.parts = (R.parts || []).filter(p => p.t !== t).concat({ t, c: formAdd.color });
+      formAdd.text = ""; formAdd.open = false; scheduleSave(); return paintForm(cur, R, isHymn);
     }
     const b = e.target.closest("[data-ft]"); if (!b) return;
     const k = b.dataset.ft;
@@ -2233,7 +2238,7 @@ function paintStamps(ctx, stamps, w, h){
   });
   ctx.restore();
 }
-const stampsOf = (page) => { const r = annStoreFor(page.type)[page.title]; return (r && r.ann && page.im && r.ann["s:" + page.im.id]) || []; };
+const stampsOf = (page) => { const r = annStoreFor(page.type)[page.title]; curParts = (r && r.parts) || [];  return (r && r.ann && page.im && r.ann["s:" + page.im.id]) || []; };
 function setStamps(page, list){
   const store = annStoreFor(page.type);
   if (!store[page.title]) store[page.title] = { keyId: uid(), images: [], songForm: "" };
@@ -2453,6 +2458,7 @@ async function printSetlist(){
   for (let i=0;i<slides.length;i++){
     const sl = slides[i];
     const r = recFor(sl.title, sl.type);
+    curParts = r.parts || [];
     const srcs = [];
     for (const im of r.images){
       const strokes = (r.ann && r.ann[im.id]) || [], stamps = (r.ann && r.ann["s:" + im.id]) || [];

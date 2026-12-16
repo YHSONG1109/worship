@@ -115,7 +115,7 @@ let ensured = false;
 export async function ensureTables() {
   if (ensured) return;
   const db = getPool();
-  const SCHEMA_VERSION = "1";
+  const SCHEMA_VERSION = "2";
   await db.query(`CREATE TABLE IF NOT EXISTS worship_meta (k TEXT PRIMARY KEY, v TEXT)`);
   const { rows: ver } = await db.query(`SELECT v FROM worship_meta WHERE k = 'schema'`);
   if (!(ver.length && ver[0].v === SCHEMA_VERSION)) {
@@ -144,6 +144,8 @@ export async function ensureTables() {
       `CREATE INDEX IF NOT EXISTS post_team ON worship_posts (team_id, id)`,
     ];
     for (const q of stmts) await db.query(q);
+    // v2: every team has its own library (no sharing between a leader's teams)
+    await db.query(`UPDATE worship_teams SET grp = id`);
     await db.query(`INSERT INTO worship_meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`, [SCHEMA_VERSION]);
   }
   // keep the free tier small: chat and 묵상나눔 older than 6 months are dropped

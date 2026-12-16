@@ -1,7 +1,10 @@
 import { getPool, ensureTables, currentMember } from "./_lib.js";
 
-// Leader copies a 콘티 to another team they run. The 송폼/필기 of its songs come along only where the target has none.
+// Leader copies a 콘티 to another team they run, together with the 악보 images, 가사 and 송폼 of its songs.
+// 필기 (handwriting) is not copied. Things the target team already has are kept.
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
+
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 export default async function handler(req, res) {
   try {
@@ -18,19 +21,43 @@ export default async function handler(req, res) {
     if (!entry || typeof entry.date !== "string" || !Array.isArray(entry.songs)) return res.status(400).json({ error: "콘티 정보가 없어요." });
 
     const uid = -tid;
-    const { rows } = await db.sql`SELECT value FROM worship_data WHERE user_id = ${uid} AND key = 'setlists'`;
-    const cur = rows[0] ? JSON.parse(rows[0].value) : [];
-    const list = Array.isArray(cur) ? cur : [];
+    const get = async (key, dflt) => {
+      const { rows } = await db.sql`SELECT value FROM worship_data WHERE user_id = ${uid} AND key = ${key}`;
+      return rows[0] ? JSON.parse(rows[0].value) : dflt;
+    };
+    const put = (key, value, keep) => keep
+      ? db.sql`INSERT INTO worship_data (user_id, key, value) VALUES (${uid}, ${key}, ${JSON.stringify(value)}) ON CONFLICT (user_id, key) DO NOTHING`
+      : db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, ${key}, ${JSON.stringify(value)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+          ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`;
+
+    const list = await get("setlists", []);
     const same = list.findIndex((e) => e.date === entry.date);
     if (same >= 0 && !b.force) return res.status(200).json({ exists: true });
-    const copy = { ...entry, id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36) };
+    const copy = { ...entry, id: rid() };
     if (same >= 0) list[same] = copy; else list.push(copy);
-    await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, 'setlists', ${JSON.stringify(list)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
-    for (const [key, value] of Object.entries(b.overlays || {})) {
-      if (!key.startsWith("tf:")) continue;
-      await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, ${key}, ${JSON.stringify(value)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-        ON CONFLICT (user_id, key) DO NOTHING`;
+    await put("setlists", list);
+
+    // score records: [{ hymn, title, images, songForm, ann (stamps only), parts }]
+    for (const [isHymn, idxKey, prefix] of [[false, "scoreIndex", "score:"], [true, "hymnScoreIndex", "hymnScore:"]]) {
+      const recs = (b.records || []).filter((r) => !!r.hymn === isHymn && typeof r.title === "string");
+      if (!recs.length) continue;
+      const index = await get(idxKey, {});
+      for (const r of recs) {
+        let id = index[r.title];
+        if (!id) {
+          id = rid(); index[r.title] = id;
+          await put(prefix + id, { images: Array.isArray(r.images) ? r.images : [], songForm: "", ann: {} });
+        }
+        await put("tf:" + prefix + id, { songForm: r.songForm || "", ann: r.ann || {}, parts: r.parts || [] }, true);
+      }
+      await put(idxKey, index);
+    }
+    for (const key of ["lyrics", "hymnLyrics"]) {
+      const src = (b[key] && typeof b[key] === "object") ? b[key] : {};
+      if (!Object.keys(src).length) continue;
+      const cur = await get(key, {});
+      for (const [t, text] of Object.entries(src)) if (typeof text === "string" && !(cur[t] || "").trim()) cur[t] = text;
+      await put(key, cur);
     }
     return res.status(200).json({ ok: true });
   } catch (e) {
