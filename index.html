@@ -796,7 +796,7 @@ async function refreshFromServer(silent){
     }
     if (!silent) setStatus("불러오는 중...");
     await loadAll();
-    // these tabs load their own data; redrawing would blank them every 30s
+    // these tabs load their own data; redrawing would blank them
     if (!["admin", "chat", "share"].includes(state.tab)) render();
     setStatus("");
   } catch (e) {
@@ -814,13 +814,18 @@ function hasPendingWork(){
 window.addEventListener("focus", () => {
   if (isAuthed && !hasPendingWork() && !(state.present && draw.active)) refreshFromServer(true);
 });
+// Other devices' edits show up within ~10s: a one-row "anything new?" check, a full reload only when something changed.
+// Polling pauses when the tab is hidden or nobody touched the screen for 5 minutes (saves the free quotas).
+let lastActive = Date.now();
+["pointerdown", "keydown", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+const isIdle = () => Date.now() - lastActive > 5 * 60000;
+const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
 setInterval(() => {
-  if (!isAuthed) return;
-  if (hasPendingWork()) return;
-  if (state.present && draw.active) return;   // don't yank the page out from under a pen stroke
-  if (document.visibilityState !== "visible") return;
+  if (!isAuthed || isIdle() || document.visibilityState !== "visible") return;
+  if (hasPendingWork() || typing()) return;     // never replace the screen under someone who is typing or saving
+  if (state.present && draw.active) return;     // ...or drawing
   refreshFromServer(true);
-}, 180000);   // each pull reads the whole library from the DB (Neon bills transfer/compute)
+}, 10000);
 
 // ---------- login gate ----------
 let isAuthed = false;
@@ -2571,7 +2576,7 @@ const chat = { msgs: [], lastId: 0, unread: [], timer: null, loaded: false, me: 
 const seenKey = () => "wd_chat_seen_" + (window.__userNo || 0);
 const partIcon = (p) => PART_EMOJI[p] || "👤";
 function fmtMsgTime(t){ const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if (document.visibilityState === "visible" || !chat.loaded) pollChat(); }, 15000); }
+function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if ((document.visibilityState === "visible" && !isIdle()) || !chat.loaded) pollChat(); }, 10000); }
 function stopChat(){ clearInterval(chat.timer); Object.assign(chat, { msgs: [], lastId: 0, unread: [], timer: null, loaded: false }); paintBell(); }
 async function pollChat(){
   if (!isAuthed) return;
