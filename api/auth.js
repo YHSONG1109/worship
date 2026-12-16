@@ -11,13 +11,14 @@ export default async function handler(req, res) {
     const db = getPool();
 
     if (req.method === "GET") {
-      const { rows: t } = await db.sql`SELECT name FROM worship_team WHERE id = 1`;
-      if (!t.length) return res.status(200).json({ setup: false, authed: false });
+      const { rows: any } = await db.sql`SELECT 1 FROM worship_teams LIMIT 1`;
+      if (!any.length) return res.status(200).json({ setup: false, authed: false });
       const m = await currentMember(req);
-      if (!m) return res.status(200).json({ setup: true, teamName: t[0].name, authed: false });
+      if (!m) return res.status(200).json({ setup: true, teamName: "", authed: false });
+      const { rows: t } = await db.sql`SELECT name FROM worship_teams WHERE id = ${m.team_id}`;
       return res.status(200).json({
-        setup: true, teamName: t[0].name, authed: true,
-        userId: m.id, name: m.name, part: m.part || "", owner: m.role === "owner",
+        setup: true, teamName: t[0] ? t[0].name : "", authed: true,
+        userId: m.id, name: m.name, part: m.part || "", owner: m.role === "owner", superAdmin: !!m.is_super,
       });
     }
 
@@ -29,30 +30,49 @@ export default async function handler(req, res) {
 
     const b = req.body || {};
     const action = b.action;
+    const login = async (id) => res.setHeader("Set-Cookie", sessionCookie(makeSessionToken(id)));
+    const needPw = (pw) => (pw.length < 6 ? "비밀번호는 6자 이상으로 해주세요." : "");
+    const mkLeader = async (teamName, name, password) => {
+      const { rows: t } = await db.sql`INSERT INTO worship_teams (name) VALUES (${teamName}) RETURNING id`;
+      const { salt, hash } = hashPassword(password);
+      const { rows } = await db.sql`
+        INSERT INTO worship_members (name, role, pw_hash, pw_salt, team_id) VALUES (${name}, 'owner', ${hash}, ${salt}, ${t[0].id}) RETURNING id`;
+      return { teamId: t[0].id, id: rows[0].id };
+    };
 
-    // first run: the person who sets up the team becomes the owner
+    // first run: the person who sets up becomes the owner and the super admin
     if (action === "setup") {
       const teamName = clean(b.teamName, 30), name = clean(b.name, 20), password = String(b.password || "");
       if (!teamName || !name) return res.status(400).json({ error: "팀 이름과 내 이름을 입력해주세요." });
-      if (password.length < 6) return res.status(400).json({ error: "관리자 비밀번호는 6자 이상으로 해주세요." });
-      const { rowCount } = await db.sql`INSERT INTO worship_team (id, name) VALUES (1, ${teamName}) ON CONFLICT (id) DO NOTHING`;
-      if (!rowCount) return res.status(409).json({ error: "이미 팀이 만들어져 있어요." });
-      const { salt, hash } = hashPassword(password);
-      const { rows } = await db.sql`
-        INSERT INTO worship_members (name, role, pw_hash, pw_salt) VALUES (${name}, 'owner', ${hash}, ${salt}) RETURNING id`;
-      await adoptLegacyData();
-      res.setHeader("Set-Cookie", sessionCookie(makeSessionToken(rows[0].id)));
+      if (needPw(password)) return res.status(400).json({ error: needPw(password) });
+      const { rows: any } = await db.sql`SELECT 1 FROM worship_teams LIMIT 1`;
+      if (any.length) return res.status(409).json({ error: "이미 팀이 만들어져 있어요." });
+      const r = await mkLeader(teamName, name, password);
+      await db.sql`UPDATE worship_members SET is_super = true WHERE id = ${r.id}`;
+      await adoptLegacyData(r.teamId);
+      login(r.id);
       return res.status(200).json({ ok: true });
     }
 
-    // owner signs back in (new phone, cleared cookies)
+    // team leader signs back in (new phone, cleared cookies): name + password
     if (action === "owner") {
-      const { rows } = await db.sql`SELECT id, pw_hash, pw_salt FROM worship_members WHERE role = 'owner' ORDER BY id LIMIT 1`;
-      const o = rows[0];
-      if (!o || !verifyPassword(String(b.password || ""), o.pw_salt, o.pw_hash)) {
-        return res.status(401).json({ error: "비밀번호가 맞지 않아요." });
-      }
-      res.setHeader("Set-Cookie", sessionCookie(makeSessionToken(o.id)));
+      const name = clean(b.name, 20), pw = String(b.password || "");
+      const { rows } = await db.sql`SELECT id, pw_hash, pw_salt FROM worship_members WHERE role = 'owner' AND name = ${name}`;
+      const o = rows.find((r) => verifyPassword(pw, r.pw_salt, r.pw_hash));
+      if (!o) return res.status(401).json({ error: "이름이나 비밀번호가 맞지 않아요." });
+      login(o.id);
+      return res.status(200).json({ ok: true });
+    }
+
+    // team leader invite code: creates a new team with the joiner as its leader
+    if (action === "leader") {
+      const code = clean(b.code, 20).toUpperCase().replace(/[\s-]/g, ""), teamName = clean(b.teamName, 30), name = clean(b.name, 20), password = String(b.password || "");
+      if (!code || !teamName || !name) return res.status(400).json({ error: "팀장 초대코드, 팀 이름, 내 이름을 입력해주세요." });
+      if (needPw(password)) return res.status(400).json({ error: needPw(password) });
+      const { rows: inv } = await db.sql`UPDATE worship_invites SET uses = uses + 1, revoked = true WHERE code = ${code} AND kind = 'leader' AND NOT revoked RETURNING code`;
+      if (!inv.length) return res.status(401).json({ error: "팀장 초대코드가 맞지 않거나 이미 사용됐어요." });
+      const r = await mkLeader(teamName, name, password);
+      login(r.id);
       return res.status(200).json({ ok: true });
     }
 
@@ -61,10 +81,10 @@ export default async function handler(req, res) {
       const code = clean(b.code, 20).toUpperCase().replace(/[\s-]/g, ""), name = clean(b.name, 20), part = clean(b.part, 10);
       if (!code || !name) return res.status(400).json({ error: "초대코드와 이름을 입력해주세요." });
       if (!PARTS.includes(part)) return res.status(400).json({ error: "역할을 선택해주세요." });
-      const { rows: inv } = await db.sql`UPDATE worship_invites SET uses = uses + 1 WHERE code = ${code} AND NOT revoked RETURNING code`;
+      const { rows: inv } = await db.sql`UPDATE worship_invites SET uses = uses + 1 WHERE code = ${code} AND kind = 'member' AND NOT revoked RETURNING team_id`;
       if (!inv.length) return res.status(401).json({ error: "초대코드가 맞지 않거나 사용이 중지됐어요." });
-      const { rows } = await db.sql`INSERT INTO worship_members (name, role, part) VALUES (${name}, 'member', ${part}) RETURNING id`;
-      res.setHeader("Set-Cookie", sessionCookie(makeSessionToken(rows[0].id)));
+      const { rows } = await db.sql`INSERT INTO worship_members (name, role, part, team_id) VALUES (${name}, 'member', ${part}, ${inv[0].team_id}) RETURNING id`;
+      login(rows[0].id);
       return res.status(200).json({ ok: true });
     }
 

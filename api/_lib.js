@@ -112,7 +112,8 @@ export function clearCookie() {
 // ---------- schema ----------
 // One team per deployment. Members join with an invite code (no password);
 // the owner has a password. All worship data is shared by the whole team.
-export const SHARED_ID = 0;
+// Team-wide rows in worship_data use user_id = -team_id; personal rows use the member id.
+export const sharedId = (m) => -Number(m.team_id);
 
 let ensured = false;
 export async function ensureTables() {
@@ -136,7 +137,24 @@ export async function ensureTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  await db.sql`
+    CREATE TABLE IF NOT EXISTS worship_teams (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  // single-team deployments: the old team becomes team 1
+  await db.sql`INSERT INTO worship_teams (id, name) SELECT id, name FROM worship_team
+    WHERE NOT EXISTS (SELECT 1 FROM worship_teams)`;
+  await db.sql`SELECT setval(pg_get_serial_sequence('worship_teams','id'), GREATEST((SELECT COALESCE(MAX(id),0) FROM worship_teams),1))`;
   await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS part TEXT`;
+  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS team_id INTEGER`;
+  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS is_super BOOLEAN NOT NULL DEFAULT false`;
+  await db.sql`UPDATE worship_members SET team_id = 1 WHERE team_id IS NULL AND EXISTS (SELECT 1 FROM worship_teams WHERE id = 1)`;
+  await db.sql`UPDATE worship_members SET is_super = true
+    WHERE id = (SELECT MIN(id) FROM worship_members WHERE role = 'owner')
+      AND NOT EXISTS (SELECT 1 FROM worship_members WHERE is_super)`;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_messages (
       id SERIAL PRIMARY KEY,
@@ -147,6 +165,7 @@ export async function ensureTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  await db.sql`ALTER TABLE worship_messages ADD COLUMN IF NOT EXISTS team_id INTEGER NOT NULL DEFAULT 1`;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_posts (
       id SERIAL PRIMARY KEY,
@@ -157,6 +176,7 @@ export async function ensureTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  await db.sql`ALTER TABLE worship_posts ADD COLUMN IF NOT EXISTS team_id INTEGER NOT NULL DEFAULT 1`;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_invites (
       code TEXT PRIMARY KEY,
@@ -166,6 +186,9 @@ export async function ensureTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  await db.sql`ALTER TABLE worship_invites ADD COLUMN IF NOT EXISTS team_id INTEGER`;
+  await db.sql`ALTER TABLE worship_invites ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'member'`;
+  await db.sql`UPDATE worship_invites SET team_id = 1 WHERE team_id IS NULL AND kind = 'member'`;
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_data (
       key TEXT NOT NULL,
@@ -194,27 +217,31 @@ export async function ensureTables() {
     ON worship_data (user_id, key)
   `;
 
+  // old shared rows (user_id 0) belong to team 1
+  await db.sql`UPDATE worship_data SET user_id = -1 WHERE user_id = 0`;
+
   ensured = true;
 }
 
 // Rows saved by older versions: pre-accounts rows (user_id NULL) and the first
 // account's personal setlists become the team's shared data. Runs once, at team setup.
-export async function adoptLegacyData() {
+export async function adoptLegacyData(teamId) {
   const db = getPool();
-  await db.sql`UPDATE worship_data SET user_id = ${SHARED_ID}
+  const sid = -Number(teamId);
+  await db.sql`UPDATE worship_data SET user_id = ${sid}
     WHERE user_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${SHARED_ID} AND w.key = worship_data.key)`;
-  await db.sql`UPDATE worship_data SET user_id = ${SHARED_ID}
+      AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${sid} AND w.key = worship_data.key)`;
+  await db.sql`UPDATE worship_data SET user_id = ${sid}
     WHERE key = 'setlists' AND user_id = (
       SELECT MIN(user_id) FROM worship_data WHERE key = 'setlists' AND user_id > 0
-    ) AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${SHARED_ID} AND w.key = 'setlists')`;
+    ) AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${sid} AND w.key = 'setlists')`;
 }
 
 // The signed-in member (row) or null. A removed member's cookie stops working.
 export async function currentMember(req) {
   const id = currentUserId(req);
   if (!id) return null;
-  const { rows } = await getPool().sql`SELECT id, name, role, part FROM worship_members WHERE id = ${id}`;
+  const { rows } = await getPool().sql`SELECT id, name, role, part, team_id, is_super FROM worship_members WHERE id = ${id}`;
   return rows[0] || null;
 }
 
