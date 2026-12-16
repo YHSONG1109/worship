@@ -19,16 +19,17 @@ export default async function handler(req, res) {
 
     const uid = -tid;
     const { rows } = await db.sql`SELECT value FROM worship_data WHERE user_id = ${uid} AND key = 'setlists'`;
-    const list = Array.isArray(rows[0] && rows[0].value) ? rows[0].value : [];
+    const cur = rows[0] ? JSON.parse(rows[0].value) : [];
+    const list = Array.isArray(cur) ? cur : [];
     const same = list.findIndex((e) => e.date === entry.date);
     if (same >= 0 && !b.force) return res.status(200).json({ exists: true });
     const copy = { ...entry, id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36) };
     if (same >= 0) list[same] = copy; else list.push(copy);
-    await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, 'setlists', ${JSON.stringify(list)}::jsonb, now())
-      ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+    await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, 'setlists', ${JSON.stringify(list)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
     for (const [key, value] of Object.entries(b.overlays || {})) {
       if (!key.startsWith("tf:")) continue;
-      await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, ${key}, ${JSON.stringify(value)}::jsonb, now())
+      await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${uid}, ${key}, ${JSON.stringify(value)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
         ON CONFLICT (user_id, key) DO NOTHING`;
     }
     return res.status(200).json({ ok: true });

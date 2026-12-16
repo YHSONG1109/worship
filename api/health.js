@@ -16,14 +16,14 @@ export default async function handler(req, res) {
     try {
       await ensureTables();
       const db = getPool();
-      const { rows } = await db.sql`SELECT COUNT(*)::int AS n FROM worship_team`;
+      const { rows } = await db.sql`SELECT COUNT(*) AS n FROM worship_teams`;
       status.teamReady = rows[0].n > 0;
       status.dbConnected = true;
     } catch (e) {
       status.error = e && e.message ? e.message : "DB 연결 실패";
     }
   } else {
-    status.error = "데이터베이스 연결 정보(POSTGRES_URL / DATABASE_URL)를 찾을 수 없어요.";
+    status.error = "데이터베이스 연결 정보(TURSO_DATABASE_URL / TURSO_AUTH_TOKEN)를 찾을 수 없어요.";
   }
 
   return res.status(200).json(status);

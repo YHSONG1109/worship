@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     if (req.method === "GET" && req.query.stamp) {
       // tiny "did anything change?" check so idle clients don't re-download the whole library
       const { rows } = await db.sql`
-        SELECT COUNT(*)::int AS n, COALESCE(MAX(updated_at)::text, '') AS t FROM worship_data
+        SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), '') AS t FROM worship_data
         WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
            OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
            OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
@@ -38,9 +38,9 @@ export default async function handler(req, res) {
            OR (user_id = ${me.id} AND key LIKE 'personal:%')
       `;
       const out = {};
-      for (const r of rows) out[r.key] = r.value;
+      for (const r of rows) out[r.key] = JSON.parse(r.value);
       const { rows: st } = await db.sql`
-        SELECT COUNT(*)::int AS n, COALESCE(MAX(updated_at)::text, '') AS t FROM worship_data
+        SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), '') AS t FROM worship_data
         WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
            OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
            OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
@@ -55,9 +55,9 @@ export default async function handler(req, res) {
         if (!item || typeof item.key !== "string") continue;
         await db.sql`
           INSERT INTO worship_data (user_id, key, value, updated_at)
-          VALUES (${ownerOf(item.key)}, ${item.key}, ${JSON.stringify(item.value)}::jsonb, now())
+          VALUES (${ownerOf(item.key)}, ${item.key}, ${JSON.stringify(item.value)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
           ON CONFLICT (user_id, key)
-          DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+          DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         `;
       }
       for (const key of deletes) {

@@ -1,34 +1,29 @@
 import crypto from "crypto";
-import { createPool } from "@vercel/postgres";
+import { createClient } from "@libsql/client/web";
 
 const COOKIE_NAME = "wd_session";
 
-// Vercel/Neon hand the connection string over under different names depending on
-// which integration created the database, so check all the common ones.
-const CONN_VARS = [
-  "POSTGRES_URL",
-  "DATABASE_URL",
-  "POSTGRES_PRISMA_URL",
-  "DATABASE_POSTGRES_URL",
-  "POSTGRES_URL_NON_POOLING",
-  "DATABASE_URL_UNPOOLED",
-  "POSTGRES_URL_NO_SSL",
-];
-
+// Turso (libSQL over HTTP). Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel.
 export function connectionString() {
-  for (const name of CONN_VARS) {
-    const v = process.env[name];
-    if (v && v.trim()) return v.trim();
-  }
-  return null;
+  const v = process.env.TURSO_DATABASE_URL;
+  return v && v.trim() ? v.trim() : null;
+}
+export function foundConnVar() {
+  return connectionString() ? "TURSO_DATABASE_URL" : null;
 }
 
-export function foundConnVar() {
-  for (const name of CONN_VARS) {
-    const v = process.env[name];
-    if (v && v.trim()) return name;
-  }
-  return null;
+// Small adapter so handlers can write db.sql`... ${value} ...` and get { rows, rowCount }.
+const arg = (v) => (v === undefined ? null : typeof v === "boolean" ? (v ? 1 : 0) : v);
+function wrap(client) {
+  const run = async (text, params = []) => {
+    const r = await client.execute({ sql: text, args: params.map(arg) });
+    const rows = r.rows.map((row) => Object.fromEntries(r.columns.map((c, i) => [c, row[i]])));
+    return { rows, rowCount: r.rowsAffected || rows.length };
+  };
+  return {
+    query: run,
+    sql: (strs, ...vals) => run(strs.reduce((q, s, i) => q + (i ? "?" : "") + s, ""), vals),
+  };
 }
 
 let pool = null;
@@ -37,12 +32,12 @@ export function getPool() {
   const cs = connectionString();
   if (!cs) {
     const err = new Error(
-      "데이터베이스가 연결되지 않았어요. Vercel 프로젝트의 Storage 탭에서 Postgres(Neon) 데이터베이스를 만들어 이 프로젝트에 Connect한 뒤, Deployments에서 Redeploy 해주세요."
+      "데이터베이스가 연결되지 않았어요. Vercel 환경 변수에 TURSO_DATABASE_URL과 TURSO_AUTH_TOKEN을 넣고 Redeploy 해주세요."
     );
     err.code = "NO_DB";
     throw err;
   }
-  pool = createPool({ connectionString: cs });
+  pool = wrap(createClient({ url: cs, authToken: process.env.TURSO_AUTH_TOKEN }));
   return pool;
 }
 
@@ -110,149 +105,51 @@ export function clearCookie() {
 }
 
 // ---------- schema ----------
-// One team per deployment. Members join with an invite code (no password);
-// the owner has a password. All worship data is shared by the whole team.
-// Team-wide rows in worship_data use user_id = -team_id; personal rows use the member id.
+// Teams (worship_teams) each have a leader (role 'owner') and members who join with an invite code.
+// worship_data rows: user_id = -team_id for team-only keys (setlists, tf:*), -grp for the leader's
+// shared library (teams with the same grp), member id for personal:* keys.
 export const sharedId = (m) => -Number(m.grp);
 
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 let ensured = false;
 export async function ensureTables() {
   if (ensured) return;
   const db = getPool();
-
-  // Skip the ~30 migration statements on cold starts once the schema is current.
-  // Bump SCHEMA_VERSION whenever a statement below changes.
   const SCHEMA_VERSION = "1";
-  await db.sql`CREATE TABLE IF NOT EXISTS worship_meta (k TEXT PRIMARY KEY, v TEXT)`;
-  const { rows: ver } = await db.sql`SELECT v FROM worship_meta WHERE k = 'schema'`;
-  if (ver.length && ver[0].v === SCHEMA_VERSION) { ensured = true; return; }
-
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_team (
-      id INTEGER PRIMARY KEY DEFAULT 1,
-      name TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_members (
-      id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'member',
-      pw_hash TEXT,
-      pw_salt TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_teams (
-      id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  // single-team deployments: the old team becomes team 1
-  await db.sql`INSERT INTO worship_teams (id, name) SELECT id, name FROM worship_team
-    WHERE NOT EXISTS (SELECT 1 FROM worship_teams)`;
-  await db.sql`SELECT setval(pg_get_serial_sequence('worship_teams','id'), COALESCE(MAX(id),1), COUNT(*) > 0) FROM worship_teams`;
-  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS part TEXT`;
-  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS team_id INTEGER`;
-  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS is_super BOOLEAN NOT NULL DEFAULT false`;
-  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS acct INTEGER`;
-  await db.sql`UPDATE worship_members SET acct = id WHERE acct IS NULL`;
-  await db.sql`ALTER TABLE worship_teams ADD COLUMN IF NOT EXISTS tabs TEXT`;
-  // teams run by the same leader share one content library (콘티/악보/찬송가/가사): same grp
-  await db.sql`ALTER TABLE worship_teams ADD COLUMN IF NOT EXISTS grp INTEGER`;
-  await db.sql`UPDATE worship_teams SET grp = id WHERE grp IS NULL`;
-  await db.sql`UPDATE worship_teams t SET grp = x.g
-    FROM (SELECT m.team_id, (SELECT MIN(m2.team_id) FROM worship_members m2 WHERE m2.acct = m.acct AND m2.role = 'owner') AS g
-          FROM worship_members m WHERE m.role = 'owner') x
-    WHERE x.team_id = t.id AND t.grp IS DISTINCT FROM x.g`;
-  await db.sql`UPDATE worship_members SET team_id = 1 WHERE team_id IS NULL AND EXISTS (SELECT 1 FROM worship_teams WHERE id = 1)`;
-  await db.sql`UPDATE worship_members SET is_super = true
-    WHERE id = (SELECT MIN(id) FROM worship_members WHERE role = 'owner')
-      AND NOT EXISTS (SELECT 1 FROM worship_members WHERE is_super)`;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_messages (
-      id SERIAL PRIMARY KEY,
-      member_id INTEGER NOT NULL,
-      name TEXT NOT NULL,
-      part TEXT,
-      body TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`ALTER TABLE worship_messages ADD COLUMN IF NOT EXISTS team_id INTEGER NOT NULL DEFAULT 1`;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_posts (
-      id SERIAL PRIMARY KEY,
-      member_id INTEGER NOT NULL,
-      name TEXT NOT NULL,
-      part TEXT,
-      body TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`ALTER TABLE worship_posts ADD COLUMN IF NOT EXISTS team_id INTEGER NOT NULL DEFAULT 1`;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_invites (
-      code TEXT PRIMARY KEY,
-      label TEXT NOT NULL DEFAULT '',
-      uses INTEGER NOT NULL DEFAULT 0,
-      revoked BOOLEAN NOT NULL DEFAULT false,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`ALTER TABLE worship_invites ADD COLUMN IF NOT EXISTS team_id INTEGER`;
-  await db.sql`ALTER TABLE worship_invites ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'member'`;
-  await db.sql`UPDATE worship_invites SET team_id = 1 WHERE team_id IS NULL AND kind = 'member'`;
-  await db.sql`
-    CREATE TABLE IF NOT EXISTS worship_data (
-      key TEXT NOT NULL,
-      value JSONB NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `;
-  await db.sql`ALTER TABLE worship_data ADD COLUMN IF NOT EXISTS user_id INTEGER`;
-
-  // earlier versions had key as the sole primary key; move to (user_id, key)
-  const { rows: pk } = await db.sql`
-    SELECT constraint_name FROM information_schema.table_constraints
-    WHERE table_name = 'worship_data' AND constraint_type = 'PRIMARY KEY'
-  `;
-  if (pk.length) {
-    const { rows: cols } = await db.sql`
-      SELECT column_name FROM information_schema.key_column_usage
-      WHERE constraint_name = ${pk[0].constraint_name}
-    `;
-    if (!cols.map((c) => c.column_name).includes("user_id")) {
-      await db.query(`ALTER TABLE worship_data DROP CONSTRAINT "${pk[0].constraint_name}"`);
-    }
+  await db.query(`CREATE TABLE IF NOT EXISTS worship_meta (k TEXT PRIMARY KEY, v TEXT)`);
+  const { rows: ver } = await db.query(`SELECT v FROM worship_meta WHERE k = 'schema'`);
+  if (!(ver.length && ver[0].v === SCHEMA_VERSION)) {
+    const stmts = [
+      `CREATE TABLE IF NOT EXISTS worship_teams (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, tabs TEXT, grp INTEGER,
+        created_at TEXT NOT NULL DEFAULT (${NOW}))`,
+      `CREATE TABLE IF NOT EXISTS worship_members (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member',
+        pw_hash TEXT, pw_salt TEXT, part TEXT, team_id INTEGER, is_super INTEGER NOT NULL DEFAULT 0, acct INTEGER,
+        created_at TEXT NOT NULL DEFAULT (${NOW}))`,
+      `CREATE TABLE IF NOT EXISTS worship_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, team_id INTEGER NOT NULL DEFAULT 1, member_id INTEGER NOT NULL,
+        name TEXT NOT NULL, part TEXT, body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (${NOW}))`,
+      `CREATE TABLE IF NOT EXISTS worship_posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, team_id INTEGER NOT NULL DEFAULT 1, member_id INTEGER NOT NULL,
+        name TEXT NOT NULL, part TEXT, body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (${NOW}))`,
+      `CREATE TABLE IF NOT EXISTS worship_invites (
+        code TEXT PRIMARY KEY, label TEXT NOT NULL DEFAULT '', uses INTEGER NOT NULL DEFAULT 0,
+        revoked INTEGER NOT NULL DEFAULT 0, team_id INTEGER, kind TEXT NOT NULL DEFAULT 'member',
+        created_at TEXT NOT NULL DEFAULT (${NOW}))`,
+      `CREATE TABLE IF NOT EXISTS worship_data (
+        user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (${NOW}),
+        PRIMARY KEY (user_id, key))`,
+      `CREATE INDEX IF NOT EXISTS msg_team ON worship_messages (team_id, id)`,
+      `CREATE INDEX IF NOT EXISTS post_team ON worship_posts (team_id, id)`,
+    ];
+    for (const q of stmts) await db.query(q);
+    await db.query(`INSERT INTO worship_meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`, [SCHEMA_VERSION]);
   }
-  await db.sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS worship_data_user_key
-    ON worship_data (user_id, key)
-  `;
-
-  // old shared rows (user_id 0) belong to team 1
-  await db.sql`UPDATE worship_data SET user_id = -1 WHERE user_id = 0`;
-
-  await db.sql`INSERT INTO worship_meta (k, v) VALUES ('schema', ${SCHEMA_VERSION}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  // keep the free tier small: chat and 묵상나눔 older than 6 months are dropped
+  await db.query(`DELETE FROM worship_messages WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-6 months')`);
+  await db.query(`DELETE FROM worship_posts WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-6 months')`);
   ensured = true;
-}
-
-// Rows saved by older versions: pre-accounts rows (user_id NULL) and the first
-// account's personal setlists become the team's shared data. Runs once, at team setup.
-export async function adoptLegacyData(teamId) {
-  const db = getPool();
-  const sid = -Number(teamId);
-  await db.sql`UPDATE worship_data SET user_id = ${sid}
-    WHERE user_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${sid} AND w.key = worship_data.key)`;
-  await db.sql`UPDATE worship_data SET user_id = ${sid}
-    WHERE key = 'setlists' AND user_id = (
-      SELECT MIN(user_id) FROM worship_data WHERE key = 'setlists' AND user_id > 0
-    ) AND NOT EXISTS (SELECT 1 FROM worship_data w WHERE w.user_id = ${sid} AND w.key = 'setlists')`;
 }
 
 // The signed-in member (row) or null. A removed member's cookie stops working.
