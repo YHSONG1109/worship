@@ -155,3 +155,5 @@ Blob 저장소를 연결하지 않으면 앱은 그대로 동작하지만,
 > **가장 흔한 원인은 "Redeploy를 안 한 것"이에요.**
 > 데이터베이스를 연결하거나 환경변수를 추가한 뒤에는
 > Deployments 탭 → 최근 배포의 **⋯ → Redeploy** 를 꼭 눌러주세요.
+
+> 데이터베이스는 Turso(libSQL)를 사용해요. Vercel 환경 변수 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`이 필요해요.
