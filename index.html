@@ -124,6 +124,8 @@
   .btn-blue{background:var(--blue);color:#fff;}
   .btn:disabled{opacity:0.4;cursor:not-allowed;}
   .row{display:flex;gap:8px;}
+  .row>input,.row>select{min-width:0;flex:1 1 0;width:auto;}
+  .row>.btn{flex-shrink:0;white-space:nowrap;}
   .card{border-radius:24px;padding:16px 18px;background:var(--paper-dim);border:1px solid var(--paper-border);}
   .card.dark{background:#FFF3C2;border-color:transparent;}
   a.ylink.dark{color:#8A5E00;}
@@ -328,7 +330,7 @@
     <div id="lg-fields"></div>
     <p id="login-error" style="color:var(--danger);font-size:13px;margin:4px 0 0;min-height:18px;"></p>
     <button class="btn btn-brass" id="login-btn" style="width:100%;justify-content:center;margin-top:8px;font-size:16px;min-height:50px;">들어가기</button>
-    <p style="text-align:center;margin:8px 0 0;"><button class="linkbtn" id="lg-switch"></button></p>
+    <p style="text-align:center;margin:8px 0 0;"><button class="linkbtn" id="lg-switch"></button> &nbsp; <button class="linkbtn" id="lg-switch2"></button></p>
     <p id="setup-note" style="font-size:12px;line-height:1.6;margin:4px 0 0;color:var(--ink-sub);"></p>
   </div>
 </div>
@@ -801,14 +803,20 @@ function renderLogin(){
   document.getElementById("lg-title").textContent = m === "setup" ? "찬양팀 만들기" : (teamName || "찬양팀");
   document.getElementById("lg-sub").textContent =
     m === "setup" ? "처음 한 번만 해요. 만든 사람이 관리자가 되어 팀원에게 초대코드를 나눠줄 수 있어요."
-    : m === "owner" ? "관리자 비밀번호를 입력하세요"
+    : m === "owner" ? "팀장(관리자) 이름과 비밀번호를 입력하세요"
+    : m === "leader" ? "총관리자에게 받은 팀장 초대코드로 우리 팀을 만들어요"
     : "초대코드, 이름, 맡은 역할을 선택하세요";
   document.getElementById("lg-fields").innerHTML =
     m === "setup" ? `<input type="text" id="lg-team" placeholder="팀 이름 (예: 코이논 찬양팀)" maxlength="30" autocomplete="off">
       <input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name">
       <input type="password" id="lg-pw" placeholder="관리자 비밀번호 (6자 이상)" autocomplete="new-password">
       <input type="password" id="lg-pw2" placeholder="비밀번호 확인" autocomplete="new-password">`
-    : m === "owner" ? `<input type="password" id="lg-pw" placeholder="관리자 비밀번호" autocomplete="current-password">`
+    : m === "owner" ? `<input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name" value="${esc(name0)}">
+      <input type="password" id="lg-pw" placeholder="관리자 비밀번호" autocomplete="current-password">`
+    : m === "leader" ? `<input type="text" id="lg-code" class="code-input" placeholder="팀장 초대코드" maxlength="12" autocapitalize="characters" autocomplete="off">
+      <input type="text" id="lg-team" placeholder="우리 팀 이름" maxlength="30" autocomplete="off">
+      <input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name">
+      <input type="password" id="lg-pw" placeholder="관리자 비밀번호 (6자 이상)" autocomplete="new-password">`
     : `<input type="text" id="lg-code" class="code-input" placeholder="초대코드" maxlength="12" autocapitalize="characters" autocomplete="off" value="${esc(code0)}">
       <input type="text" id="lg-name" placeholder="내 이름" maxlength="20" autocomplete="name" value="${esc(name0)}">
       <div class="part-row" id="lg-parts">${PARTS.map(p => `<button type="button" class="part-chip ${joinPart===p?"on":""}" data-part="${p}">${PART_EMOJI[p]} ${p}</button>`).join("")}</div>`;
@@ -816,10 +824,13 @@ function renderLogin(){
     joinPart = b.dataset.part;
     document.querySelectorAll("#lg-parts .part-chip").forEach(x => x.classList.toggle("on", x === b));
   });
-  document.getElementById("login-btn").textContent = m === "setup" ? "팀 만들고 시작하기" : "들어가기";
+  document.getElementById("login-btn").textContent = m === "setup" || m === "leader" ? "팀 만들고 시작하기" : "들어가기";
   const sw = document.getElementById("lg-switch");
   sw.style.display = m === "setup" ? "none" : "";
-  sw.textContent = m === "owner" ? "← 초대코드로 입장" : "관리자로 입장";
+  sw.textContent = m === "join" ? "관리자로 입장" : "← 초대코드로 입장";
+  const sw2 = document.getElementById("lg-switch2");
+  sw2.style.display = m === "setup" || m === "leader" ? "none" : "";
+  sw2.textContent = "팀장 초대코드로 새 팀 만들기";
   document.getElementById("login-error").textContent = "";
   document.querySelectorAll("#lg-fields input").forEach(el => el.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); submitAuth(); }
@@ -836,7 +847,10 @@ async function submitAuth(){
     if (v("lg-pw") !== v("lg-pw2")) { errEl.textContent = "비밀번호 확인이 일치하지 않아요."; return; }
     body = { action: "setup", teamName: v("lg-team").trim(), name: v("lg-name").trim(), password: v("lg-pw") };
   } else if (loginMode === "owner") {
-    body = { action: "owner", password: v("lg-pw") };
+    body = { action: "owner", name: v("lg-name").trim(), password: v("lg-pw") };
+    localStorage.setItem("wd_name", body.name);
+  } else if (loginMode === "leader") {
+    body = { action: "leader", code: v("lg-code").trim(), teamName: v("lg-team").trim(), name: v("lg-name").trim(), password: v("lg-pw") };
   } else {
     if (!joinPart) { errEl.textContent = "역할을 선택해주세요."; return; }
     body = { action: "join", code: v("lg-code").trim(), name: v("lg-name").trim(), part: joinPart };
@@ -886,7 +900,16 @@ async function loadTeam(body){
          <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">사용 중인 초대코드가 없어요.</p>`}
        <div class="row" style="margin:10px 0 18px;"><input type="text" id="inv-label" placeholder="메모 (예: 1팀)" maxlength="30" style="flex:1;min-width:0;">
          <button class="btn btn-brass" id="inv-new" style="width:auto;margin:0;">+ 새 코드</button></div>
-       <h3>팀원 ${d.members.length}명</h3>
+       ${d.teams ? `<h3>총관리자 · 팀 ${d.teams.length}개</h3>
+         <p class="warn" style="margin:0 0 10px;">팀장 초대코드를 받은 사람이 자기 팀을 만들고, 그 팀의 관리자(팀장)가 돼요. 팀 데이터는 서로 보이지 않아요. 코드는 한 번만 쓸 수 있어요.</p>
+         ${d.leaderInvites.filter(i => !i.revoked).map(i => `<div class="inv"><span class="code">${esc(i.code)}</span>
+           <span class="meta">팀장용 · ${esc(i.label || "이름 없음")}</span>
+           <button class="btn btn-brass" data-share-leader="${esc(i.code)}">초대 문구 복사</button>
+           <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">대기 중인 팀장 코드가 없어요.</p>`}
+         <div class="row" style="margin:10px 0 12px;"><input type="text" id="lead-label" placeholder="메모 (예: 청년부 팀장)" maxlength="30">
+           <button class="btn btn-brass" id="lead-new" style="width:auto;margin:0;">+ 팀장 코드</button></div>
+         ${d.teams.map(t => `<div class="mem"><span>${esc(t.name)} · ${esc(t.leaders || "팀장 없음")} · ${t.n}명</span></div>`).join("")}
+         <h3 style="margin-top:18px;">우리 팀 팀원 ${d.members.length}명</h3>` : `<h3>팀원 ${d.members.length}명</h3>`}
        ${d.members.map(m => `<div class="mem"><span>${PART_EMOJI[m.part] || "👤"} ${esc(m.name)}${m.part ? " · " + esc(m.part) : ""}${m.role === "owner" ? " · 관리자" : ""}</span>
          ${m.role === "owner" ? "" : `<button class="btn btn-light" data-remove="${m.id}" data-name="${esc(m.name)}">내보내기</button>`}</div>`).join("")}`;
   } catch (e) {
@@ -2555,14 +2578,17 @@ window.addEventListener("focus", () => { if (isAuthed) pollChat(); });
 
 // ---------- init ----------
 document.getElementById("login-btn").onclick = submitAuth;
-document.getElementById("lg-switch").onclick = () => { loginMode = loginMode === "owner" ? "join" : "owner"; renderLogin(); };
+document.getElementById("lg-switch").onclick = () => { loginMode = loginMode === "join" ? "owner" : "join"; renderLogin(); };
+document.getElementById("lg-switch2").onclick = () => { loginMode = "leader"; renderLogin(); };
 document.querySelectorAll(".sheet").forEach(sh => sh.addEventListener("click", (e) => {
   if (e.target === sh || e.target.closest("[data-close]")) sh.classList.remove("open");
 }));
 document.getElementById("content").addEventListener("click", (e) => {
   if (state.tab !== "admin") return;
   const t = e.target.closest("button"); if (!t) return;
-  if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
+  if (t.id === "lead-new") loadTeam({ action: "leader-invite", label: document.getElementById("lead-label").value });
+  else if (t.dataset.shareLeader) { const c = t.dataset.shareLeader; const txt = `[이번주 콘티 뭐에요?] 팀장 초대 🎶\n\n팀장 초대코드: ${c}\n아래 링크를 열고 '팀장 초대코드로 새 팀 만들기'를 눌러 팀 이름·내 이름·비밀번호를 정하면 내 팀이 만들어져요.\n${location.origin}/`; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert("팀장 초대 문구를 복사했어요."), () => prompt("복사해서 전달하세요", txt)); }
+  else if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
   else if (t.dataset.share) shareInvite(t.dataset.share);
   else if (t.dataset.revoke) { if (confirm("이 코드를 중지할까요? 이미 들어온 팀원은 그대로예요.")) loadTeam({ action: "revoke", code: t.dataset.revoke }); }
   else if (t.dataset.remove) { if (confirm(t.dataset.name + "님을 내보낼까요? 이 기기에서는 다시 코드를 입력해야 들어와요.")) loadTeam({ action: "remove", id: Number(t.dataset.remove) }); }

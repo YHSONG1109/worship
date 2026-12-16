@@ -1,6 +1,6 @@
 import { getPool, ensureTables, currentMember, newInviteCode } from "./_lib.js";
 
-// Owner-only: list members and invite codes, create / stop codes, remove members.
+// Owner-only (own team): list members and invite codes, create / stop codes, remove members.
 export default async function handler(req, res) {
   try {
     await ensureTables();
@@ -14,11 +14,14 @@ export default async function handler(req, res) {
       if (b.action === "invite") {
         const label = String(b.label || "").trim().slice(0, 30);
         const code = newInviteCode();
-        await db.sql`INSERT INTO worship_invites (code, label) VALUES (${code}, ${label})`;
+        await db.sql`INSERT INTO worship_invites (code, label, team_id) VALUES (${code}, ${label}, ${m.team_id})`;
+      } else if (b.action === "leader-invite" && m.is_super) {
+        const label = String(b.label || "").trim().slice(0, 30);
+        await db.sql`INSERT INTO worship_invites (code, label, kind) VALUES (${newInviteCode()}, ${label}, 'leader')`;
       } else if (b.action === "revoke") {
-        await db.sql`UPDATE worship_invites SET revoked = true WHERE code = ${String(b.code)}`;
+        await db.sql`UPDATE worship_invites SET revoked = true WHERE code = ${String(b.code)} AND (team_id = ${m.team_id} OR (kind = 'leader' AND ${!!m.is_super}))`;
       } else if (b.action === "remove") {
-        await db.sql`DELETE FROM worship_members WHERE id = ${Number(b.id)} AND role <> 'owner'`;
+        await db.sql`DELETE FROM worship_members WHERE id = ${Number(b.id)} AND team_id = ${m.team_id} AND role <> 'owner'`;
       } else {
         return res.status(400).json({ error: "알 수 없는 요청이에요." });
       }
@@ -26,9 +29,15 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: "Method not allowed" });
     }
 
-    const { rows: invites } = await db.sql`SELECT code, label, uses, revoked FROM worship_invites ORDER BY created_at DESC`;
-    const { rows: members } = await db.sql`SELECT id, name, role, part, created_at FROM worship_members ORDER BY id`;
-    return res.status(200).json({ invites, members });
+    const { rows: invites } = await db.sql`SELECT code, label, uses, revoked FROM worship_invites WHERE kind = 'member' AND team_id = ${m.team_id} ORDER BY created_at DESC`;
+    const { rows: members } = await db.sql`SELECT id, name, role, part, created_at FROM worship_members WHERE team_id = ${m.team_id} ORDER BY id`;
+    const out = { invites, members };
+    if (m.is_super) {
+      out.leaderInvites = (await db.sql`SELECT code, label, uses, revoked FROM worship_invites WHERE kind = 'leader' ORDER BY created_at DESC`).rows;
+      out.teams = (await db.sql`SELECT t.id, t.name, (SELECT string_agg(name, ', ') FROM worship_members WHERE team_id = t.id AND role = 'owner') AS leaders,
+        (SELECT COUNT(*)::int FROM worship_members WHERE team_id = t.id) AS n FROM worship_teams t ORDER BY t.id`).rows;
+    }
+    return res.status(200).json(out);
   } catch (e) {
     return res.status(500).json({ error: e && e.message ? e.message : "서버 오류" });
   }

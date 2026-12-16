@@ -1,4 +1,4 @@
-import { getPool, ensureTables, currentMember, SHARED_ID } from "./_lib.js";
+import { getPool, ensureTables, currentMember, sharedId } from "./_lib.js";
 
 export const config = {
   api: {
@@ -15,12 +15,13 @@ export default async function handler(req, res) {
     }
     const db = getPool();
     // "personal:*" keys (private handwriting) belong to this member only; everything else is team-wide
-    const ownerOf = (key) => (key.startsWith("personal:") ? me.id : SHARED_ID);
+    const SID = sharedId(me);
+    const ownerOf = (key) => (key.startsWith("personal:") ? me.id : SID);
 
     if (req.method === "GET") {
       // the whole team shares one data set
       const { rows } = await db.sql`
-        SELECT key, value FROM worship_data WHERE user_id = ${SHARED_ID} OR (user_id = ${me.id} AND key LIKE 'personal:%')
+        SELECT key, value FROM worship_data WHERE user_id = ${SID} OR (user_id = ${me.id} AND key LIKE 'personal:%')
       `;
       const out = {};
       for (const r of rows) out[r.key] = r.value;
