@@ -113,7 +113,7 @@ export function clearCookie() {
 // One team per deployment. Members join with an invite code (no password);
 // the owner has a password. All worship data is shared by the whole team.
 // Team-wide rows in worship_data use user_id = -team_id; personal rows use the member id.
-export const sharedId = (m) => -Number(m.team_id);
+export const sharedId = (m) => -Number(m.grp);
 
 let ensured = false;
 export async function ensureTables() {
@@ -154,6 +154,13 @@ export async function ensureTables() {
   await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS acct INTEGER`;
   await db.sql`UPDATE worship_members SET acct = id WHERE acct IS NULL`;
   await db.sql`ALTER TABLE worship_teams ADD COLUMN IF NOT EXISTS tabs TEXT`;
+  // teams run by the same leader share one content library (콘티/악보/찬송가/가사): same grp
+  await db.sql`ALTER TABLE worship_teams ADD COLUMN IF NOT EXISTS grp INTEGER`;
+  await db.sql`UPDATE worship_teams SET grp = id WHERE grp IS NULL`;
+  await db.sql`UPDATE worship_teams t SET grp = x.g
+    FROM (SELECT m.team_id, (SELECT MIN(m2.team_id) FROM worship_members m2 WHERE m2.acct = m.acct AND m2.role = 'owner') AS g
+          FROM worship_members m WHERE m.role = 'owner') x
+    WHERE x.team_id = t.id AND t.grp IS DISTINCT FROM x.g`;
   await db.sql`UPDATE worship_members SET team_id = 1 WHERE team_id IS NULL AND EXISTS (SELECT 1 FROM worship_teams WHERE id = 1)`;
   await db.sql`UPDATE worship_members SET is_super = true
     WHERE id = (SELECT MIN(id) FROM worship_members WHERE role = 'owner')
@@ -244,7 +251,7 @@ export async function adoptLegacyData(teamId) {
 export async function currentMember(req) {
   const id = currentUserId(req);
   if (!id) return null;
-  const { rows } = await getPool().sql`SELECT id, name, role, part, team_id, is_super, acct FROM worship_members WHERE id = ${id}`;
+  const { rows } = await getPool().sql`SELECT m.id, m.name, m.role, m.part, m.team_id, m.is_super, m.acct, t.grp FROM worship_members m JOIN worship_teams t ON t.id = m.team_id WHERE m.id = ${id}`;
   return rows[0] || null;
 }
 
