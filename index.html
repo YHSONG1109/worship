@@ -37,6 +37,14 @@
   .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;white-space:nowrap;}
   .clock b{font-size:14px;}
   .clock span{font-size:12px;color:var(--muted);}
+  .wxchip:not(:empty){padding:1px 8px;border-radius:10px;border:1px solid;margin-top:2px;font-weight:600;}
+  .wxcard{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 14px;border-radius:16px;border:1.5px solid;font-size:14px;line-height:1.45;}
+  .wxcard .wi{font-size:26px;} .wxcard em{font-style:normal;font-weight:700;}
+  .sun{background:#FFF6D6;border-color:#F5B800;color:#8A5E00;}
+  .cloud{background:#EEF0F3;border-color:#B8BEC8;color:#4B5563;}
+  .rain{background:#E3EFFF;border-color:#5B9BEF;color:#1D4F9F;}
+  .snow{background:#EEE9FF;border-color:#9B8CF0;color:#4B3BB0;}
+  .storm{background:#E6E3F0;border-color:#6B5FA5;color:#2E2660;}
   .title{min-width:0;}
   .title h1,.title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
@@ -930,6 +938,9 @@ async function loadTeam(body){
          <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">사용 중인 초대코드가 없어요.</p>`}
        <div class="row" style="margin:10px 0 18px;"><input type="text" id="inv-label" placeholder="메모 (예: 1팀)" maxlength="30" style="flex:1;min-width:0;">
          <button class="btn btn-brass" id="inv-new" style="width:auto;margin:0;">+ 새 코드</button></div>
+       <h3 style="margin-top:18px;">팀 이름</h3>
+       <div class="row" style="margin-bottom:6px;"><input type="text" id="team-rename" value="${esc(teamName)}" maxlength="30">
+         <button class="btn btn-brass" id="team-rename-btn" style="width:auto;margin:0;">변경</button></div>
        <h3 style="margin-top:18px;">팀원에게 보이는 탭</h3>
        <p class="warn" style="margin:0 0 8px;">우리 팀 팀원이 볼 수 있는 탭을 고르세요. (이번주는 항상 보여요)</p>
        <div class="tabset">${ALL_TABS.filter(t => !["home","admin"].includes(t[0])).map(t => `<label><input type="checkbox" data-tabset="${t[0]}" ${(d.tabs || DEFAULT_MEMBER_TABS).includes(t[0]) ? "checked" : ""}> ${t[1]} ${t[2]}</label>`).join("")}</div>
@@ -941,13 +952,20 @@ async function loadTeam(body){
            <button class="btn btn-light" data-revoke="${esc(i.code)}">중지</button></div>`).join("") || `<p class="warn">대기 중인 팀장 코드가 없어요.</p>`}
          <div class="row" style="margin:10px 0 12px;"><input type="text" id="lead-label" placeholder="메모 (예: 청년부 팀장)" maxlength="30">
            <button class="btn btn-brass" id="lead-new" style="width:auto;margin:0;">+ 팀장 코드</button></div>
-         ${d.teams.map(t => `<div class="mem"><span>${esc(t.name)} · ${esc(t.leaders || "팀장 없음")} · ${t.n}명</span></div>`).join("")}
+         ${d.teams.map(t => `<div class="mem"><span>${esc(t.name)} · ${esc(t.leaders || "팀장 없음")} · ${t.n}명</span>
+           <button class="btn btn-light" data-rename-team="${t.id}" data-name="${esc(t.name)}">이름</button>
+           ${t.id === teamId ? "" : `<button class="btn btn-light" data-del-team="${t.id}" data-name="${esc(t.name)}">삭제</button>`}</div>`).join("")}
          <h3 style="margin-top:18px;">우리 팀 팀원 ${d.members.length}명</h3>` : `<h3>팀원 ${d.members.length}명</h3>`}
        ${d.members.map(m => `<div class="mem"><span>${PART_EMOJI[m.part] || "👤"} ${esc(m.name)}${m.part ? " · " + esc(m.part) : ""}${m.role === "owner" ? " · 관리자" : ""}</span>
          ${m.role === "owner" ? "" : `<button class="btn btn-light" data-remove="${m.id}" data-name="${esc(m.name)}">내보내기</button>`}</div>`).join("")}`;
   } catch (e) {
     box.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`;
   }
+}
+async function renameTeam(id, name){
+  name = (name || "").trim(); if (!name) return;
+  await loadTeam({ action: "rename", teamId: id, name });
+  if (id === teamId) { teamName = name; document.getElementById("team-title").textContent = name + " ▾"; myTeams = myTeams.map(t => t.id === id ? { ...t, name } : t); }
 }
 async function shareInvite(code){
   const url = location.origin + "/?code=" + code;
@@ -966,7 +984,7 @@ function render(){
   if(state.tab==="chat") markChatRead();
   renderTabs();
   const content=document.getElementById("content");
-  if(state.tab==="home") content.innerHTML=renderHome();
+  if(state.tab==="home"){ content.innerHTML=renderHome(); paintWx(); }
   else if(state.tab==="contee") content.innerHTML=renderContee();
   else if(state.tab==="score") content.innerHTML=renderScore();
   else if(state.tab==="lyrics") content.innerHTML=renderLyrics();
@@ -1038,7 +1056,8 @@ function renderHome(){
 
   return `
   <div style="margin-bottom:18px;"><h2 class="section-title" style="font-size:22px;margin:0;">안녕하세요, ${esc(currentUser)}님 ${myEmoji()}</h2>
-    <p class="warn" style="margin:4px 0 0;">${esc(teamName)} · 이번 주일은 ${sun.getMonth()+1}월 ${sun.getDate()}일이에요</p></div>
+    <p class="warn" style="margin:4px 0 0;">${esc(teamName)} · 이번 주일은 ${sun.getMonth()+1}월 ${sun.getDate()}일이에요</p>
+    <div class="wxcard" id="wx-card"></div></div>
   <div class="home-grid">
     <div class="home-spine"></div>
     <div>
@@ -2423,22 +2442,37 @@ async function checkSetup(){
 }
 
 // ---------- clock + weather (Open-Meteo, no key; location only if the phone allows it) ----------
-const WX = [[0,"☀️"],[2,"🌤"],[3,"☁️"],[48,"🌫"],[67,"🌧"],[77,"❄️"],[82,"🌦"],[86,"❄️"],[99,"⛈"]];
-const wxIcon = (c) => (WX.find(([max]) => c <= max) || [0,"🌡"])[1];
+// [max code, icon, label, css class, tip]
+const WX = [[0,"☀️","맑음","sun",""],[2,"🌤","구름 조금","sun",""],[3,"☁️","흐림","cloud",""],[48,"🌫","안개","cloud","시야 조심"],
+  [67,"🌧","비","rain","우산 챙기기 ☂️"],[77,"❄️","눈","snow","우산 챙기기 ☂️"],[82,"🌦","소나기","rain","우산 챙기기 ☂️"],[86,"❄️","눈","snow","우산 챙기기 ☂️"],[99,"⛈","뇌우","storm","우산 챙기기 ☂️"]];
+const wxInfo = (c) => WX.find(([max]) => c <= max) || [0,"🌡","","cloud",""];
+const wxIcon = (c) => wxInfo(c)[1];
+let wx = null;   // {place, temp, code}
+function paintWx(){
+  const chip = document.getElementById("clock-w"), card = document.getElementById("wx-card");
+  if (!wx) { if (chip) chip.textContent = ""; if (card) card.style.display = "none"; return; }
+  const [, icon, label, cls, tip] = wxInfo(wx.code);
+  if (chip) { chip.textContent = `${icon} ${wx.temp}°`; chip.className = "wxchip " + cls; }
+  if (card) { card.style.display = ""; card.className = "wxcard " + cls;
+    card.innerHTML = `<span class="wi">${icon}</span><span><b>${esc(wx.place)} · ${wx.temp}° · ${label}</b>${tip ? `<br><em>${tip}</em>` : ""}</span>`; }
+}
 function paintClock(){
   const t = document.getElementById("clock-t"); if (!t) return;
   t.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
 }
 async function loadWeather(){
-  const set = (txt) => { const e = document.getElementById("clock-w"); if (e) e.textContent = txt; };
-  const show = async (lat, lon) => {
+  const show = async (lat, lon, place) => {
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
       const c = (await r.json()).current;
-      set(`${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°`);
-    } catch (e) { set(""); }
+      if (!place) {
+        try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ko`)).json(); place = g.locality || g.city || ""; } catch (e) {}
+      }
+      wx = { place: place || "현재 위치", temp: Math.round(c.temperature_2m), code: c.weather_code };
+    } catch (e) { wx = null; }
+    paintWx();
   };
-  await show(37.2747, 127.1157);   // default: 용인 기흥구, replaced by the real location if the phone allows it
+  await show(37.2747, 127.1157, "용인 기흥구");   // default: 용인 기흥구, replaced by the real location if the phone allows it
   if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => show(p.coords.latitude, p.coords.longitude), () => {}, { timeout: 8000, maximumAge: 3600000 });
 }
 paintClock(); setInterval(paintClock, 20000);
@@ -2631,7 +2665,10 @@ document.getElementById("content").addEventListener("change", (e) => {
 document.getElementById("content").addEventListener("click", (e) => {
   if (state.tab !== "admin") return;
   const t = e.target.closest("button"); if (!t) return;
-  if (t.id === "lead-new") loadTeam({ action: "leader-invite", label: document.getElementById("lead-label").value });
+  if (t.id === "team-rename-btn") renameTeam(teamId, document.getElementById("team-rename").value);
+  else if (t.dataset.renameTeam) { const n = prompt("새 팀 이름", t.dataset.name); if (n) renameTeam(Number(t.dataset.renameTeam), n); }
+  else if (t.dataset.delTeam) { if (prompt(`"${t.dataset.name}" 팀의 콘티·악보·메신저·팀원이 모두 지워져요. 되돌릴 수 없어요.\n계속하려면 팀 이름을 그대로 입력하세요.`) === t.dataset.name) loadTeam({ action: "delete-team", teamId: Number(t.dataset.delTeam) }); }
+  else if (t.id === "lead-new") loadTeam({ action: "leader-invite", label: document.getElementById("lead-label").value });
   else if (t.dataset.shareLeader) { const c = t.dataset.shareLeader; const txt = `[이번주 콘티 뭐에요?] 팀장 초대 🎶\n\n팀장 초대코드: ${c}\n아래 링크를 열고 '팀장 초대코드로 새 팀 만들기'를 눌러 팀 이름·내 이름·비밀번호를 정하면 내 팀이 만들어져요.\n${location.origin}/`; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert("팀장 초대 문구를 복사했어요."), () => prompt("복사해서 전달하세요", txt)); }
   else if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
   else if (t.dataset.share) shareInvite(t.dataset.share);
