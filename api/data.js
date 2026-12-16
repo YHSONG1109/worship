@@ -19,17 +19,14 @@ export default async function handler(req, res) {
     const isTeamKey = (key) => key === "setlists" || key.startsWith("tf:");
     const ownerOf = (key) => (key.startsWith("personal:") ? me.id : isTeamKey(key) ? -me.team_id : sharedId(me));
 
+    const getVer = async () => String((await db.sql`SELECT ver FROM worship_teams WHERE id = ${me.team_id}`).rows[0]?.ver ?? 0);
     if (req.method === "GET" && req.query.stamp) {
-      // tiny "did anything change?" check so idle clients don't re-download the whole library
-      const { rows } = await db.sql`
-        SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), '') AS t FROM worship_data
-        WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
-           OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
-           OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
-      return res.status(200).json({ stamp: rows[0].n + "|" + rows[0].t });
+      // one-row "did anything change?" check: clients poll this every few seconds
+      return res.status(200).json({ stamp: await getVer() });
     }
 
     if (req.method === "GET") {
+      const stamp = await getVer();   // read before the data: a write in between just triggers one more refresh
       // the whole team shares one data set
       const { rows } = await db.sql`
         SELECT key, value FROM worship_data
@@ -39,12 +36,7 @@ export default async function handler(req, res) {
       `;
       const out = {};
       for (const r of rows) out[r.key] = JSON.parse(r.value);
-      const { rows: st } = await db.sql`
-        SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), '') AS t FROM worship_data
-        WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
-           OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
-           OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
-      return res.status(200).json({ data: out, stamp: st[0].n + "|" + st[0].t });
+      return res.status(200).json({ data: out, stamp });
     }
 
     if (req.method === "POST") {
@@ -65,6 +57,9 @@ export default async function handler(req, res) {
         await db.sql`DELETE FROM worship_data WHERE user_id = ${ownerOf(key)} AND key = ${key}`;
       }
 
+      if ([...sets.map((x) => x && x.key), ...deletes].some((k) => typeof k === "string" && !k.startsWith("personal:"))) {
+        await db.sql`UPDATE worship_teams SET ver = ver + 1 WHERE id = ${me.team_id}`;
+      }
       return res.status(200).json({ ok: true, written: sets.length, removed: deletes.length });
     }
 

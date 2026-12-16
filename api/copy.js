@@ -59,6 +59,7 @@ export default async function handler(req, res) {
       for (const [t, text] of Object.entries(src)) if (typeof text === "string" && !(cur[t] || "").trim()) cur[t] = text;
       await put(key, cur);
     }
+    await db.sql`UPDATE worship_teams SET ver = ver + 1 WHERE id = ${tid}`;
     return res.status(200).json({ ok: true });
   } catch (e) {
     return res.status(500).json({ error: e && e.message ? e.message : "서버 오류" });
