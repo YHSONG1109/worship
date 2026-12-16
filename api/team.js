@@ -27,6 +27,7 @@ export default async function handler(req, res) {
         const tid = Number(b.teamId);
         if (tid === m.team_id) return res.status(400).json({ error: "지금 들어와 있는 팀은 지울 수 없어요. 다른 팀으로 전환한 뒤 지워주세요." });
         await db.sql`DELETE FROM worship_data WHERE user_id IN (SELECT id FROM worship_members WHERE team_id = ${tid})`;
+        await db.sql`DELETE FROM worship_data WHERE user_id = ${-tid} AND (key = 'setlists' OR key LIKE 'tf:%')`;
         // the shared library goes only with the last team that uses it
         await db.sql`DELETE FROM worship_data WHERE user_id = -(SELECT grp FROM worship_teams WHERE id = ${tid})
           AND NOT EXISTS (SELECT 1 FROM worship_teams WHERE grp = (SELECT grp FROM worship_teams WHERE id = ${tid}) AND id <> ${tid})`;

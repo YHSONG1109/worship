@@ -22,7 +22,7 @@ export default async function handler(req, res) {
         ? (await db.sql`SELECT m.team_id AS id, t.name FROM worship_members m JOIN worship_teams t ON t.id = m.team_id WHERE m.acct = ${m.acct} ORDER BY m.team_id`).rows
         : [];
       return res.status(200).json({
-        setup: true, teamName: t[0] ? t[0].name : "", teamId: m.team_id, teams, tabs, authed: true,
+        setup: true, teamName: t[0] ? t[0].name : "", teamId: m.team_id, grp: m.grp, teams, tabs, authed: true,
         userId: m.id, name: m.name, part: m.part || "", owner: m.role === "owner", superAdmin: !!m.is_super,
       });
     }

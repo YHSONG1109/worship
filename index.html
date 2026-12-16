@@ -630,6 +630,7 @@ let state = {
 
 // ---------- persistence: server API (shared across all devices) ----------
 // Data is chunked per song so each save request stays small.
+const TF = "tf:";   // per-team part of a score record (송폼, 필기공유); images stay in the leader's shared library
 const SCORE_PREFIX = "score:";
 const HYMN_SCORE_PREFIX = "hymnScore:";
 
@@ -666,7 +667,8 @@ function buildServerMap(){
   Object.entries(state.scores).forEach(([title, rec]) => {
     if (!rec.keyId) rec.keyId = uid();
     scoreIndex[title] = rec.keyId;
-    map[SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: rec.songForm || "", ann: rec.ann || {} };
+    map[SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
+    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {} };
   });
   map["scoreIndex"] = scoreIndex;
 
@@ -674,7 +676,8 @@ function buildServerMap(){
   Object.entries(state.hymnScores).forEach(([title, rec]) => {
     if (!rec.keyId) rec.keyId = uid();
     hymnIndex[title] = rec.keyId;
-    map[HYMN_SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: rec.songForm || "", ann: rec.ann || {} };
+    map[HYMN_SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
+    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {} };
   });
   map["hymnScoreIndex"] = hymnIndex;
 
@@ -725,6 +728,17 @@ async function doSave(){
   }
 }
 
+// images come from the shared library; 송폼/필기 from this team's own record.
+// The team that owns the library (teamId === grp) falls back to the old shared values until it saves its own.
+function scoreRec(data, prefix, keyId){
+  const g = data[prefix + keyId] || {}, o = data[TF + prefix + keyId];
+  const legacy = teamId === teamGrp && !o;
+  return {
+    keyId, images: g.images || [], g: { songForm: g.songForm || "", ann: g.ann || {} },
+    songForm: o ? (o.songForm || "") : legacy ? (g.songForm || "") : "",
+    ann: o ? (o.ann || {}) : legacy ? (g.ann || {}) : {},
+  };
+}
 async function loadAll(){
   const { data } = await api("/api/data");
   lastSaved = {};
@@ -738,15 +752,13 @@ async function loadAll(){
   const scoreIndex = data.scoreIndex && typeof data.scoreIndex === "object" ? data.scoreIndex : {};
   state.scores = {};
   Object.entries(scoreIndex).forEach(([title, keyId]) => {
-    const rec = data[SCORE_PREFIX + keyId] || { images: [], songForm: "" };
-    state.scores[title] = { keyId, images: rec.images || [], songForm: rec.songForm || "", ann: rec.ann || {} };
+    state.scores[title] = scoreRec(data, SCORE_PREFIX, keyId);
   });
 
   const hymnIndex = data.hymnScoreIndex && typeof data.hymnScoreIndex === "object" ? data.hymnScoreIndex : {};
   state.hymnScores = {};
   Object.entries(hymnIndex).forEach(([title, keyId]) => {
-    const rec = data[HYMN_SCORE_PREFIX + keyId] || { images: [], songForm: "" };
-    state.hymnScores[title] = { keyId, images: rec.images || [], songForm: rec.songForm || "", ann: rec.ann || {} };
+    state.hymnScores[title] = scoreRec(data, HYMN_SCORE_PREFIX, keyId);
   });
 }
 
@@ -785,7 +797,7 @@ let isAuthed = false;
 let isOwner = false;
 let teamTabs = null;      // tabs the leader lets members see (null = defaults)
 let myTeams = [];         // teams this leader runs (for the switcher)
-let teamId = 0;
+let teamId = 0, teamGrp = 0;
 let currentUser = "";
 let teamName = "";
 const PARTS = ["싱어","일렉","통기타","베이스","키보드","신디","드럼"];
@@ -806,7 +818,7 @@ function showApp(b){
   currentUser = b.name || "";
   currentPart = b.part || "";
   teamName = b.teamName || teamName;
-  teamTabs = b.tabs || null; myTeams = b.teams || []; teamId = b.teamId || 0;
+  teamTabs = b.tabs || null; myTeams = b.teams || []; teamId = b.teamId || 0; teamGrp = b.grp || 0;
   window.__userNo = b.userId || 0;
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("app-screen").style.display = "block";
@@ -957,6 +969,21 @@ async function loadTeam(body){
   } catch (e) {
     box.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`;
   }
+}
+// copy a 콘티 (and the 송폼/필기 of its songs where the target has none) to another team of this leader
+async function copyEntry(entry){
+  if (!entry) return;
+  const others = myTeams.filter(t => t.id !== teamId);
+  const pick = others.length === 1 ? others[0] : others[(parseInt(prompt("어느 팀에 복사할까요? 번호를 입력하세요\n" + others.map((t, i) => `${i + 1}. ${t.name}`).join("\n"), "1"), 10) || 0) - 1];
+  if (!pick || !confirm(`${entry.date} 콘티를 "${pick.name}" 팀에 복사할까요?`)) return;
+  const overlays = {};
+  const add = (store, prefix, titles) => (titles || []).forEach(t => { const r = store[t]; if (r && r.keyId) overlays[TF + prefix + r.keyId] = { songForm: r.songForm || "", ann: r.ann || {} }; });
+  add(state.scores, SCORE_PREFIX, [...entry.songs, ...(entry.decisions || [])]); add(state.hymnScores, HYMN_SCORE_PREFIX, entry.hymns);
+  try {
+    let out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, overlays }) });
+    if (out.exists && confirm(`"${pick.name}" 팀에 ${entry.date} 콘티가 이미 있어요. 덮어쓸까요?`)) out = await api("/api/copy", { method: "POST", body: JSON.stringify({ teamId: pick.id, entry, overlays, force: true }) });
+    if (out.ok) alert(`"${pick.name}" 팀에 복사했어요. 팀 전환(상단 팀 이름)에서 확인할 수 있어요.`);
+  } catch (e) { alert(e.message || "복사하지 못했어요."); }
 }
 async function renameTeam(id, name){
   name = (name || "").trim(); if (!name) return;
@@ -1145,6 +1172,7 @@ function renderContee(){
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
               <p style="font-size:12px;font-weight:600;color:#9A9684;margin:0;">${entry.date} · ${WEEKDAY_KR[d.getDay()]}요일</p>
               <span style="display:flex;gap:4px;">
+                ${myTeams.length > 1 ? `<button class="icon-btn" data-copy-entry="${entry.id}">📋 복사</button>` : ""}
                 <button class="icon-btn" data-edit-entry="${entry.id}">✎ 수정</button>
                 <button class="icon-btn" data-del-entry="${entry.id}" style="${confirming?'background:#B5533C;color:#fff;':''}">🗑 ${confirming?'확인':'삭제'}</button>
               </span>
@@ -1511,6 +1539,9 @@ function bindConteeEvents(){
   const cancelEdit = document.getElementById("cancel-edit");
   if(cancelEdit) cancelEdit.onclick = () => { resetConteForm(); render(); };
 
+  document.querySelectorAll("[data-copy-entry]").forEach(b=>{
+    b.onclick=()=>copyEntry(state.setlists.find(e=>e.id===b.dataset.copyEntry));
+  });
   document.querySelectorAll("[data-edit-entry]").forEach(b=>{
     b.onclick=()=>{
       const entry = state.setlists.find(e=>e.id===b.dataset.editEntry);
