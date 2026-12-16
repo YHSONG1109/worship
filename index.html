@@ -1197,7 +1197,6 @@ function renderContee(){
         <select id="month-filter"><option value="all">전체 월</option>${MONTH_KR.map((m,i)=>`<option value="${pad2(i+1)}" ${ui.monthFilter===pad2(i+1)?'selected':''}>${m}</option>`).join("")}</select>
       </div>
     </div>
-    <p class="warn" style="margin-bottom:10px;">기본으로 이번 달 콘티가 보여요. 🌐 콘티는 <b>우리 팀 모두가 함께</b> 보고 고쳐요. 다른 팀에는 보이지 않아요.</p>
     ${filtered.length===0 ? emptyHtml("🎼","조건에 맞는 콘티가 없어요","필터를 바꾸거나 새 콘티를 추가해보세요") : `
       <div style="display:flex;flex-direction:column;gap:12px;">
         ${filtered.map(entry=>{
@@ -1287,7 +1286,6 @@ function renderScore(){
       <button class="btn btn-dark" id="score-add-song">+ 곡 추가</button>
     </div>
   </div>
-  <p class="warn">🌐 악보는 <b>우리 팀 모두가 함께</b> 쓰는 자료예요. 다른 팀에는 보이지 않아요.</p>
   <div style="margin-top:12px;">
   ${list.length===0 ? emptyHtml("🎵","등록된 악보가 없어요","위에서 곡을 추가하고 악보 이미지를 올려보세요") : `
     <div class="accordion">
@@ -1350,7 +1348,6 @@ function renderLyrics(){
       <input type="text" id="lyrics-new-title" placeholder="새 곡 제목 추가" style="flex:1;" />
       <button class="btn btn-dark" id="lyrics-add-song">+ 곡 추가</button>
     </div>
-    <p class="warn">🌐 가사는 <b>우리 팀 모두가 함께 쓰는 자료</b>예요. 다른 팀에는 보이지 않아요.</p>
   </div>
   ${list.length===0 ? emptyHtml("📄","등록된 가사가 없어요","위에서 곡을 추가하고 가사를 작성해보세요") : `
     <div class="accordion">
@@ -1401,7 +1398,7 @@ function renderHymn(){
     <h2 class="section-title" style="margin:0;">찬송가 보관함</h2>
     <input type="search" id="hymn-search" placeholder="장 번호 또는 제목 검색" value="${esc(ui.search)}" style="width:220px;" />
   </div>
-  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.<br>🌐 가사·악보·목록은 우리 팀 모두가 함께 써요.</p>
+  <p class="warn" style="margin-bottom:14px;">콘티 탭에서 "202장_제목" 형식으로 추가하면 자동으로 장/제목이 구분돼요.</p>
   ${list.length===0 ? emptyHtml("📖","등록된 찬송가가 없어요","콘티 추가 시 찬송가 항목에 입력해보세요") : `
     <div class="accordion">
       ${list.map(item=>{
