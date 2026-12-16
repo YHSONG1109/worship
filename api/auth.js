@@ -1,6 +1,6 @@
 import {
   getPool, ensureTables, hashPassword, verifyPassword, makeSessionToken,
-  sessionCookie, clearCookie, currentMember, adoptLegacyData, PARTS,
+  sessionCookie, clearCookie, currentMember, PARTS,
 } from "./_lib.js";
 
 const clean = (v, max) => String(v || "").trim().slice(0, max);
@@ -56,7 +56,6 @@ export default async function handler(req, res) {
       if (any.length) return res.status(409).json({ error: "이미 팀이 만들어져 있어요." });
       const r = await mkLeader(teamName, name, password);
       await db.sql`UPDATE worship_members SET is_super = true WHERE id = ${r.id}`;
-      await adoptLegacyData(r.teamId);
       login(r.id);
       return res.status(200).json({ ok: true });
     }

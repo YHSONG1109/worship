@@ -37,7 +37,7 @@ Vercel에 데이터베이스를 붙이려면 GitHub 연동 방식이 가장 편�
 ### 3단계. 데이터베이스 연결하기
 
 1. 배포된 프로젝트 화면에서 **Storage** 탭으로 이동
-2. **Create Database → Postgres (Neon)** 선택 → 만들기
+2. (옛 방식) Postgres(Neon) — 지금은 **Turso**를 써요. Turso에서 DB를 만들고 Vercel 환경 변수 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`을 넣으세요.
 3. 그 데이터베이스를 이 프로젝트에 **Connect**
 
 연결하면 접속 정보가 프로젝트에 자동으로 등록돼요. (직접 입력할 것 없어요.)

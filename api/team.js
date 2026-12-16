@@ -59,8 +59,8 @@ export default async function handler(req, res) {
     const out = { invites, members, tabs };
     if (m.is_super) {
       out.leaderInvites = (await db.sql`SELECT code, label, uses, revoked FROM worship_invites WHERE kind = 'leader' ORDER BY created_at DESC`).rows;
-      out.teams = (await db.sql`SELECT t.id, t.name, (SELECT string_agg(name, ', ') FROM worship_members WHERE team_id = t.id AND role = 'owner') AS leaders,
-        (SELECT COUNT(*)::int FROM worship_members WHERE team_id = t.id) AS n FROM worship_teams t ORDER BY t.id`).rows;
+      out.teams = (await db.sql`SELECT t.id, t.name, (SELECT group_concat(name, ', ') FROM worship_members WHERE team_id = t.id AND role = 'owner') AS leaders,
+        (SELECT COUNT(*) FROM worship_members WHERE team_id = t.id) AS n FROM worship_teams t ORDER BY t.id`).rows;
     }
     return res.status(200).json(out);
   } catch (e) {

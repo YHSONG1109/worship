@@ -525,8 +525,24 @@ async function waitForBlobSdk(){
   return window.__blobUpload || null;
 }
 
+// big photos/scans are shrunk (max 2400px, JPEG) before upload so free storage lasts; small files go as-is
+async function shrinkFile(file){
+  if (file.size < 1.5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 2400 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+    return blob && blob.size < file.size ? new File([blob], (file.name || "score").replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch (e) { return file; }
+}
+
 // returns {id, name, url} when uploaded to Blob, or {id, name, dataUrl} as fallback
 async function uploadScoreImage(file){
+  file = await shrinkFile(file);
   const upload = await waitForBlobSdk();
   if (upload) {
     try {
