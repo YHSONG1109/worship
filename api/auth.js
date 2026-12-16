@@ -15,9 +15,14 @@ export default async function handler(req, res) {
       if (!any.length) return res.status(200).json({ setup: false, authed: false });
       const m = await currentMember(req);
       if (!m) return res.status(200).json({ setup: true, teamName: "", authed: false });
-      const { rows: t } = await db.sql`SELECT name FROM worship_teams WHERE id = ${m.team_id}`;
+      const { rows: t } = await db.sql`SELECT name, tabs FROM worship_teams WHERE id = ${m.team_id}`;
+      let tabs = null;
+      try { tabs = JSON.parse(t[0].tabs); } catch (e) {}
+      const teams = m.role === "owner"
+        ? (await db.sql`SELECT m.team_id AS id, t.name FROM worship_members m JOIN worship_teams t ON t.id = m.team_id WHERE m.acct = ${m.acct} ORDER BY m.team_id`).rows
+        : [];
       return res.status(200).json({
-        setup: true, teamName: t[0] ? t[0].name : "", authed: true,
+        setup: true, teamName: t[0] ? t[0].name : "", teamId: m.team_id, teams, tabs, authed: true,
         userId: m.id, name: m.name, part: m.part || "", owner: m.role === "owner", superAdmin: !!m.is_super,
       });
     }
@@ -37,6 +42,7 @@ export default async function handler(req, res) {
       const { salt, hash } = hashPassword(password);
       const { rows } = await db.sql`
         INSERT INTO worship_members (name, role, pw_hash, pw_salt, team_id) VALUES (${name}, 'owner', ${hash}, ${salt}, ${t[0].id}) RETURNING id`;
+      await db.sql`UPDATE worship_members SET acct = id WHERE id = ${rows[0].id}`;
       return { teamId: t[0].id, id: rows[0].id };
     };
 
@@ -73,6 +79,27 @@ export default async function handler(req, res) {
       if (!inv.length) return res.status(401).json({ error: "팀장 초대코드가 맞지 않거나 이미 사용됐어요." });
       const r = await mkLeader(teamName, name, password);
       login(r.id);
+      return res.status(200).json({ ok: true });
+    }
+
+    // a leader who runs several teams: switch between them, or start another one
+    if (action === "switch" || action === "newteam") {
+      const m = await currentMember(req);
+      if (!m || m.role !== "owner") return res.status(403).json({ error: "팀장만 할 수 있어요." });
+      if (action === "switch") {
+        const { rows } = await db.sql`SELECT id FROM worship_members WHERE acct = ${m.acct} AND team_id = ${Number(b.teamId)}`;
+        if (!rows.length) return res.status(403).json({ error: "이동할 수 없는 팀이에요." });
+        login(rows[0].id);
+      } else {
+        const teamName = clean(b.teamName, 30);
+        if (!teamName) return res.status(400).json({ error: "팀 이름을 입력해주세요." });
+        const { rows: t } = await db.sql`INSERT INTO worship_teams (name) VALUES (${teamName}) RETURNING id`;
+        const { rows: me } = await db.sql`SELECT pw_hash, pw_salt FROM worship_members WHERE id = ${m.id}`;
+        const { rows } = await db.sql`
+          INSERT INTO worship_members (name, role, pw_hash, pw_salt, team_id, is_super, acct)
+          VALUES (${m.name}, 'owner', ${me[0].pw_hash}, ${me[0].pw_salt}, ${t[0].id}, ${m.is_super}, ${m.acct}) RETURNING id`;
+        login(rows[0].id);
+      }
       return res.status(200).json({ ok: true });
     }
 

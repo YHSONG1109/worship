@@ -147,10 +147,13 @@ export async function ensureTables() {
   // single-team deployments: the old team becomes team 1
   await db.sql`INSERT INTO worship_teams (id, name) SELECT id, name FROM worship_team
     WHERE NOT EXISTS (SELECT 1 FROM worship_teams)`;
-  await db.sql`SELECT setval(pg_get_serial_sequence('worship_teams','id'), GREATEST((SELECT COALESCE(MAX(id),0) FROM worship_teams),1))`;
+  await db.sql`SELECT setval(pg_get_serial_sequence('worship_teams','id'), COALESCE(MAX(id),1), COUNT(*) > 0) FROM worship_teams`;
   await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS part TEXT`;
   await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS team_id INTEGER`;
   await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS is_super BOOLEAN NOT NULL DEFAULT false`;
+  await db.sql`ALTER TABLE worship_members ADD COLUMN IF NOT EXISTS acct INTEGER`;
+  await db.sql`UPDATE worship_members SET acct = id WHERE acct IS NULL`;
+  await db.sql`ALTER TABLE worship_teams ADD COLUMN IF NOT EXISTS tabs TEXT`;
   await db.sql`UPDATE worship_members SET team_id = 1 WHERE team_id IS NULL AND EXISTS (SELECT 1 FROM worship_teams WHERE id = 1)`;
   await db.sql`UPDATE worship_members SET is_super = true
     WHERE id = (SELECT MIN(id) FROM worship_members WHERE role = 'owner')
@@ -241,7 +244,7 @@ export async function adoptLegacyData(teamId) {
 export async function currentMember(req) {
   const id = currentUserId(req);
   if (!id) return null;
-  const { rows } = await getPool().sql`SELECT id, name, role, part, team_id, is_super FROM worship_members WHERE id = ${id}`;
+  const { rows } = await getPool().sql`SELECT id, name, role, part, team_id, is_super, acct FROM worship_members WHERE id = ${id}`;
   return rows[0] || null;
 }
 
