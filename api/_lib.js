@@ -120,6 +120,13 @@ export async function ensureTables() {
   if (ensured) return;
   const db = getPool();
 
+  // Skip the ~30 migration statements on cold starts once the schema is current.
+  // Bump SCHEMA_VERSION whenever a statement below changes.
+  const SCHEMA_VERSION = "1";
+  await db.sql`CREATE TABLE IF NOT EXISTS worship_meta (k TEXT PRIMARY KEY, v TEXT)`;
+  const { rows: ver } = await db.sql`SELECT v FROM worship_meta WHERE k = 'schema'`;
+  if (ver.length && ver[0].v === SCHEMA_VERSION) { ensured = true; return; }
+
   await db.sql`
     CREATE TABLE IF NOT EXISTS worship_team (
       id INTEGER PRIMARY KEY DEFAULT 1,
@@ -230,6 +237,7 @@ export async function ensureTables() {
   // old shared rows (user_id 0) belong to team 1
   await db.sql`UPDATE worship_data SET user_id = -1 WHERE user_id = 0`;
 
+  await db.sql`INSERT INTO worship_meta (k, v) VALUES ('schema', ${SCHEMA_VERSION}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   ensured = true;
 }
 
