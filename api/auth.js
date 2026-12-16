@@ -93,7 +93,8 @@ export default async function handler(req, res) {
       } else {
         const teamName = clean(b.teamName, 30);
         if (!teamName) return res.status(400).json({ error: "팀 이름을 입력해주세요." });
-        const { rows: t } = await db.sql`INSERT INTO worship_teams (name, grp) VALUES (${teamName}, ${m.grp}) RETURNING id`;
+        const { rows: t } = await db.sql`INSERT INTO worship_teams (name) VALUES (${teamName}) RETURNING id`;
+        await db.sql`UPDATE worship_teams SET grp = id WHERE id = ${t[0].id}`;
         const { rows: me } = await db.sql`SELECT pw_hash, pw_salt FROM worship_members WHERE id = ${m.id}`;
         const { rows } = await db.sql`
           INSERT INTO worship_members (name, role, pw_hash, pw_salt, team_id, is_super, acct)
