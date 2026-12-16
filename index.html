@@ -37,14 +37,12 @@
   .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;white-space:nowrap;}
   .clock b{font-size:14px;}
   .clock span{font-size:12px;color:var(--muted);}
-  .wxchip:not(:empty){padding:1px 8px;border-radius:10px;border:1px solid;margin-top:2px;font-weight:600;}
-  .wxcard{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 14px;border-radius:16px;border:1.5px solid;font-size:14px;line-height:1.45;}
-  .wxcard .wi{font-size:26px;} .wxcard em{font-style:normal;font-weight:700;}
+  .wxchip:not(:empty){display:block;text-align:right;padding:3px 9px;border-radius:12px;border:1.5px solid;margin-top:3px;font-weight:700;font-size:12px;line-height:1.35;}
+  .wxchip small{display:block;font-size:10px;font-weight:600;opacity:.8;max-width:130px;overflow:hidden;text-overflow:ellipsis;}
+  .wxchip em{display:block;font-style:normal;font-size:11px;}
   .sun{background:#FFF6D6;border-color:#F5B800;color:#8A5E00;}
-  .cloud{background:#EEF0F3;border-color:#B8BEC8;color:#4B5563;}
-  .rain{background:#E3EFFF;border-color:#5B9BEF;color:#1D4F9F;}
-  .snow{background:#EEE9FF;border-color:#9B8CF0;color:#4B3BB0;}
-  .storm{background:#E6E3F0;border-color:#6B5FA5;color:#2E2660;}
+  .cloud{background:#F6F2E6;border-color:#D6CDB0;color:#6B6450;}
+  .rain,.snow,.storm{background:#FFE7A8;border-color:#E0A100;color:#7A4B00;}
   .title{min-width:0;}
   .title h1,.title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
@@ -984,7 +982,7 @@ function render(){
   if(state.tab==="chat") markChatRead();
   renderTabs();
   const content=document.getElementById("content");
-  if(state.tab==="home"){ content.innerHTML=renderHome(); paintWx(); }
+  if(state.tab==="home") content.innerHTML=renderHome();
   else if(state.tab==="contee") content.innerHTML=renderContee();
   else if(state.tab==="score") content.innerHTML=renderScore();
   else if(state.tab==="lyrics") content.innerHTML=renderLyrics();
@@ -1056,8 +1054,7 @@ function renderHome(){
 
   return `
   <div style="margin-bottom:18px;"><h2 class="section-title" style="font-size:22px;margin:0;">안녕하세요, ${esc(currentUser)}님 ${myEmoji()}</h2>
-    <p class="warn" style="margin:4px 0 0;">${esc(teamName)} · 이번 주일은 ${sun.getMonth()+1}월 ${sun.getDate()}일이에요</p>
-    <div class="wxcard" id="wx-card"></div></div>
+    <p class="warn" style="margin:4px 0 0;">${esc(teamName)} · 이번 주일은 ${sun.getMonth()+1}월 ${sun.getDate()}일이에요</p></div>
   <div class="home-grid">
     <div class="home-spine"></div>
     <div>
@@ -2449,12 +2446,11 @@ const wxInfo = (c) => WX.find(([max]) => c <= max) || [0,"🌡","","cloud",""];
 const wxIcon = (c) => wxInfo(c)[1];
 let wx = null;   // {place, temp, code}
 function paintWx(){
-  const chip = document.getElementById("clock-w"), card = document.getElementById("wx-card");
-  if (!wx) { if (chip) chip.textContent = ""; if (card) card.style.display = "none"; return; }
+  const chip = document.getElementById("clock-w"); if (!chip) return;
+  if (!wx) { chip.innerHTML = ""; chip.className = ""; return; }
   const [, icon, label, cls, tip] = wxInfo(wx.code);
-  if (chip) { chip.textContent = `${icon} ${wx.temp}°`; chip.className = "wxchip " + cls; }
-  if (card) { card.style.display = ""; card.className = "wxcard " + cls;
-    card.innerHTML = `<span class="wi">${icon}</span><span><b>${esc(wx.place)} · ${wx.temp}° · ${label}</b>${tip ? `<br><em>${tip}</em>` : ""}</span>`; }
+  chip.className = "wxchip " + cls;
+  chip.innerHTML = `<small>📍 ${esc(wx.place)}</small>${icon} ${wx.temp}° · ${label}${tip ? `<em>${tip}</em>` : ""}`;
 }
 function paintClock(){
   const t = document.getElementById("clock-t"); if (!t) return;
