@@ -19,6 +19,16 @@ export default async function handler(req, res) {
     const isTeamKey = (key) => key === "setlists" || key.startsWith("tf:");
     const ownerOf = (key) => (key.startsWith("personal:") ? me.id : isTeamKey(key) ? -me.team_id : sharedId(me));
 
+    if (req.method === "GET" && req.query.stamp) {
+      // tiny "did anything change?" check so idle clients don't re-download the whole library
+      const { rows } = await db.sql`
+        SELECT COUNT(*)::int AS n, COALESCE(MAX(updated_at)::text, '') AS t FROM worship_data
+        WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
+           OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
+           OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
+      return res.status(200).json({ stamp: rows[0].n + "|" + rows[0].t });
+    }
+
     if (req.method === "GET") {
       // the whole team shares one data set
       const { rows } = await db.sql`
@@ -29,7 +39,12 @@ export default async function handler(req, res) {
       `;
       const out = {};
       for (const r of rows) out[r.key] = r.value;
-      return res.status(200).json({ data: out });
+      const { rows: st } = await db.sql`
+        SELECT COUNT(*)::int AS n, COALESCE(MAX(updated_at)::text, '') AS t FROM worship_data
+        WHERE (user_id = ${-me.team_id} AND (key = 'setlists' OR key LIKE 'tf:%'))
+           OR (user_id = ${sharedId(me)} AND key <> 'setlists' AND key NOT LIKE 'tf:%')
+           OR (user_id = ${me.id} AND key LIKE 'personal:%')`;
+      return res.status(200).json({ data: out, stamp: st[0].n + "|" + st[0].t });
     }
 
     if (req.method === "POST") {
