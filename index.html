@@ -37,9 +37,7 @@
   .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;white-space:nowrap;}
   .clock b{font-size:14px;}
   .clock span{font-size:12px;color:var(--muted);}
-  .wxchip:not(:empty){display:block;text-align:right;padding:3px 9px;border-radius:12px;border:1.5px solid;margin-top:3px;font-weight:700;font-size:12px;line-height:1.35;}
-  .wxchip small{display:block;font-size:10px;font-weight:600;opacity:.8;max-width:130px;overflow:hidden;text-overflow:ellipsis;}
-  .wxchip em{display:block;font-style:normal;font-size:11px;}
+  .wxchip:not(:empty){display:block;white-space:nowrap;padding:2px 8px;border-radius:10px;border:1.5px solid;margin-top:2px;font-weight:700;font-size:10.5px;line-height:1.35;}
   .sun{background:#FFF6D6;border-color:#F5B800;color:#8A5E00;}
   .cloud{background:#F6F2E6;border-color:#D6CDB0;color:#6B6450;}
   .rain,.snow,.storm{background:#FFE7A8;border-color:#E0A100;color:#7A4B00;}
@@ -107,7 +105,7 @@
   /* tablet landscape / desktop: side navigation */
   @media(min-width:900px){
     .layout{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:start;}
-    #tabs{position:sticky;top:60px;left:auto;right:auto;bottom:auto;height:calc(100vh - 60px);flex-direction:column;justify-content:flex-start;gap:4px;
+    #tabs{z-index:10;position:sticky;top:60px;left:auto;right:auto;bottom:auto;height:calc(100vh - 60px);flex-direction:column;justify-content:flex-start;gap:4px;
       padding:16px 12px;border-radius:0;background:#fff;box-shadow:1px 0 0 var(--ink-border);}
     .tab-btn{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:0 14px;min-height:50px;}
     .tab-btn .ic{font-size:20px;}
@@ -2450,7 +2448,7 @@ function paintWx(){
   if (!wx) { chip.innerHTML = ""; chip.className = ""; return; }
   const [, icon, label, cls, tip] = wxInfo(wx.code);
   chip.className = "wxchip " + cls;
-  chip.innerHTML = `<small>📍 ${esc(wx.place)}</small>${icon} ${wx.temp}° · ${label}${tip ? `<em>${tip}</em>` : ""}`;
+  chip.innerHTML = `📍${esc(wx.place)} ${icon}${wx.temp}° ${label}${tip ? ` · ☂️우산` : ""}`;
 }
 function paintClock(){
   const t = document.getElementById("clock-t"); if (!t) return;
