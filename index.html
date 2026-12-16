@@ -720,6 +720,7 @@ async function doSave(){
       deletes.forEach((k) => { delete lastSaved[k]; });
     }
     pendingDirty = false;
+    try { dataStamp = (await api("/api/data?stamp=1")).stamp; } catch (e) {}
     setStatus("저장됨 · 팀 공유");
   } catch (e) {
     setStatus("저장 실패: " + (e && e.message ? e.message : "오류"), true);
@@ -741,7 +742,8 @@ function scoreRec(data, prefix, keyId){
   };
 }
 async function loadAll(){
-  const { data } = await api("/api/data");
+  const { data, stamp } = await api("/api/data");
+  dataStamp = stamp || "";
   lastSaved = {};
   Object.entries(data).forEach(([k, v]) => { lastSaved[k] = JSON.stringify(v); });
   myAnn = data["personal:ann"] && typeof data["personal:ann"] === "object" ? data["personal:ann"] : {};
@@ -763,8 +765,13 @@ async function loadAll(){
   });
 }
 
+let dataStamp = "";
 async function refreshFromServer(silent){
   try {
+    if (silent && dataStamp) {
+      const { stamp } = await api("/api/data?stamp=1");
+      if (stamp === dataStamp) return;   // nothing changed on the server
+    }
     if (!silent) setStatus("불러오는 중...");
     await loadAll();
     // these tabs load their own data; redrawing would blank them every 30s
@@ -791,7 +798,7 @@ setInterval(() => {
   if (state.present && draw.active) return;   // don't yank the page out from under a pen stroke
   if (document.visibilityState !== "visible") return;
   refreshFromServer(true);
-}, 30000);
+}, 180000);   // each pull reads the whole library from the DB (Neon bills transfer/compute)
 
 // ---------- login gate ----------
 let isAuthed = false;
@@ -2510,7 +2517,7 @@ const chat = { msgs: [], lastId: 0, unread: [], timer: null, loaded: false, me: 
 const seenKey = () => "wd_chat_seen_" + (window.__userNo || 0);
 const partIcon = (p) => PART_EMOJI[p] || "👤";
 function fmtMsgTime(t){ const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if (document.visibilityState === "visible" || !chat.loaded) pollChat(); }, 8000); }
+function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if (document.visibilityState === "visible" || !chat.loaded) pollChat(); }, 15000); }
 function stopChat(){ clearInterval(chat.timer); Object.assign(chat, { msgs: [], lastId: 0, unread: [], timer: null, loaded: false }); paintBell(); }
 async function pollChat(){
   if (!isAuthed) return;
