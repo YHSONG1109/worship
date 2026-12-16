@@ -78,6 +78,11 @@
   .formpal .frow button{border:2px solid transparent;border-radius:9px;color:#fff;font-weight:800;font-size:13px;padding:6px 11px;cursor:pointer;font-family:inherit;}
   .formpal .frow button.sel{border-color:#222;box-shadow:0 0 0 2px #fff inset;}
   .formpal .frow .fx{background:#F3EEDD;color:#333;font-size:12px;}
+  .formpal .fadd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  .formpal .fadd input{flex:1;min-width:120px;padding:6px 10px;font-size:13px;border-radius:9px;}
+  .formpal .fcols{display:flex;gap:5px;} .formpal .fcols i{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;}
+  .formpal .fcols i.sel{border-color:#222;box-shadow:0 0 0 2px #fff inset;}
+  .formpal .fadd .fx{border:0;border-radius:9px;padding:6px 11px;font-weight:800;cursor:pointer;background:#F3EEDD;}
   .formpal .fseg{display:flex;gap:4px;}
   .formpal .fseg button{flex:1;border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:9px;font-size:12px;font-weight:700;padding:6px;cursor:pointer;font-family:inherit;}
   .formpal .fseg button.on{background:var(--brass);border-color:var(--brass);}
@@ -676,6 +681,7 @@ async function api(path, options){
 function buildServerMap(){
   const map = {};
   map["setlists"] = state.setlists;
+  map["tf:formParts"] = state.formParts || [];
   map["personal:ann"] = myAnn;   // stored per member, never shared
   map["lyrics"] = state.lyrics;
   map["hymnLyrics"] = state.hymnLyrics;
@@ -765,6 +771,7 @@ async function loadAll(){
   myAnn = data["personal:ann"] && typeof data["personal:ann"] === "object" ? data["personal:ann"] : {};
 
   state.setlists = Array.isArray(data.setlists) ? data.setlists : [];
+  state.formParts = Array.isArray(data["tf:formParts"]) ? data["tf:formParts"] : [];
   state.lyrics = data.lyrics && typeof data.lyrics === "object" ? data.lyrics : {};
   state.hymnLyrics = data.hymnLyrics && typeof data.hymnLyrics === "object" ? data.hymnLyrics : {};
 
@@ -930,7 +937,7 @@ async function doLogout(){
 }
 async function resetClient(){
   state.tab = "home";
-  state.setlists = []; state.scores = {}; state.lyrics = {};
+  state.setlists = []; state.formParts = []; state.scores = {}; state.lyrics = {};
   state.hymnScores = {}; state.hymnLyrics = {}; myAnn = {};
   lastSaved = {}; pendingDirty = false;
   currentUser = ""; currentPart = "";
@@ -1987,7 +1994,12 @@ function escapeHtmlStr(s){ const d=document.createElement("div"); d.textContent=
 //   악보에 표시 = pick a part, then tap the score to stamp it there (shared)   /   송폼 순서 = build the order of the song
 const FORM_BTNS = ["Intro","V","B","C","Inter","Outro"];
 let formMode = "stamp";
+// parts this team added itself ([{t:"Pre", c:"#hex"}]), kept per team under tf:formParts
+const FORM_COLORS = ["#6B7280","#2F6FE4","#0EA5E9","#12A150","#F59E0B","#E5483A","#EC4899","#8B5CF6"];
+let formAdd = { open: false, text: "", color: FORM_COLORS[5], manage: false };
 function formColor(t){
+  const custom = (state.formParts || []).find(p => p.t === t);
+  if (custom) return custom.c;
   t = t.toLowerCase();
   if (t.startsWith("intro")) return "#6B7280";
   if (t.startsWith("inter")) return "#F59E0B";
@@ -2004,11 +2016,31 @@ function paintForm(cur, rec, isHymn){
   const stamp = formMode === "stamp";
   pal.innerHTML = `<div class="fseg"><button class="${stamp ? "on" : ""}" data-fm="stamp">📍 악보에 표시</button><button class="${stamp ? "" : "on"}" data-fm="seq">🔢 송폼 순서</button></div>
     <div class="frow">${FORM_BTNS.map(t => `<button style="background:${formColor(t)}" class="${stamp && draw.stamp === t ? "sel" : ""}" data-ft="${t}">${t}</button>`).join("")}
+    ${(state.formParts || []).map(p => formAdd.manage
+      ? `<button style="background:${p.c}" data-fdel="${esc(p.t)}">${esc(p.t)} ✕</button>`
+      : `<button style="background:${p.c}" class="${stamp && draw.stamp === p.t ? "sel" : ""}" data-ft="${esc(p.t)}">${esc(p.t)}</button>`).join("")}
+    <button class="fx" data-fadd="1">＋ 추가</button>${(state.formParts || []).length ? `<button class="fx" data-fmanage="1">${formAdd.manage ? "완료" : "삭제"}</button>` : ""}
     ${stamp ? "" : `<button class="fx" data-ft="-">← 지움</button><button class="fx" data-ft="x">모두</button>`}</div>
+    ${formAdd.open ? `<div class="fadd"><input id="fp-text" maxlength="8" placeholder="문자 (예: Pre, 간주)" value="${esc(formAdd.text)}">
+      <span class="fcols">${FORM_COLORS.map(c => `<i style="background:${c}" class="${formAdd.color === c ? "sel" : ""}" data-fcol="${c}"></i>`).join("")}</span>
+      <button class="fx" data-fok="1">추가</button></div>` : ""}
     <p class="fhint">${stamp ? (draw.stamp ? `<b>${draw.stamp}</b> 선택됨 · 악보를 누르면 표시돼요 · 표시를 누르면 지워져요` : "파트를 고른 뒤 악보를 누르세요") : "누르는 순서대로 송폼이 쌓여요"}</p>`;
   pal.onclick = (e) => {
     const m = e.target.closest("[data-fm]");
     if (m) { formMode = m.dataset.fm; draw.stamp = null; updateCanvasPE(); paintForm(cur, rec, isHymn); return; }
+    const keepText = () => { const i = document.getElementById("fp-text"); if (i) formAdd.text = i.value; };
+    const repaint = () => paintForm(cur, rec, isHymn);
+    if (e.target.closest("[data-fadd]")) { keepText(); formAdd.open = !formAdd.open; return repaint(); }
+    if (e.target.closest("[data-fmanage]")) { formAdd.manage = !formAdd.manage; return repaint(); }
+    const col = e.target.closest("[data-fcol]"); if (col) { keepText(); formAdd.color = col.dataset.fcol; return repaint(); }
+    const del = e.target.closest("[data-fdel]");
+    if (del) { state.formParts = state.formParts.filter(p => p.t !== del.dataset.fdel); if (draw.stamp === del.dataset.fdel) draw.stamp = null; scheduleSave(); return repaint(); }
+    if (e.target.closest("[data-fok]")) {
+      keepText(); const t = formAdd.text.trim().replace(/\s+/g, "");
+      if (!t) return;
+      state.formParts = (state.formParts || []).filter(p => p.t !== t).concat({ t, c: formAdd.color });
+      formAdd.text = ""; formAdd.open = false; scheduleSave(); return repaint();
+    }
     const b = e.target.closest("[data-ft]"); if (!b) return;
     const k = b.dataset.ft;
     if (stamp) { draw.stamp = draw.stamp === k ? null : k; updateCanvasPE(); paintForm(cur, rec, isHymn); return; }
@@ -2482,7 +2514,7 @@ async function checkSetup(){
     const res = await fetch("/api/health");
     const h = await res.json();
     const problems = [];
-    if (!h.dbEnvVar) problems.push("데이터베이스가 연결되지 않았어요. Storage 탭에서 Postgres를 만들고 Connect한 뒤 Redeploy 해주세요.");
+    if (!h.dbEnvVar) problems.push("데이터베이스가 연결되지 않았어요. Vercel 환경 변수 TURSO_DATABASE_URL, TURSO_AUTH_TOKEN을 넣고 Redeploy 해주세요.");
     else if (!h.dbConnected) problems.push("데이터베이스 연결 오류: " + (h.error || ""));
     if (!h.blobSet) problems.push("이미지 저장소(Blob)가 없어요. Storage 탭에서 Blob을 만들고 Connect하면 큰 악보도 원본 화질로 올라가요.");
     if (!h.authSecretSet) problems.push("환경변수 AUTH_SECRET 을 넣으면 로그인이 오래 유지돼요.");
