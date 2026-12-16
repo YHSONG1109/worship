@@ -791,7 +791,7 @@ setInterval(() => {
   if (state.present && draw.active) return;   // don't yank the page out from under a pen stroke
   if (document.visibilityState !== "visible") return;
   refreshFromServer(true);
-}, 30000);
+}, 180000);   // each pull reads the whole library from the DB (Neon bills transfer/compute)
 
 // ---------- login gate ----------
 let isAuthed = false;
@@ -2510,7 +2510,7 @@ const chat = { msgs: [], lastId: 0, unread: [], timer: null, loaded: false, me: 
 const seenKey = () => "wd_chat_seen_" + (window.__userNo || 0);
 const partIcon = (p) => PART_EMOJI[p] || "👤";
 function fmtMsgTime(t){ const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if (document.visibilityState === "visible" || !chat.loaded) pollChat(); }, 8000); }
+function startChat(){ stopChat(); pollChat(); chat.timer = setInterval(() => { if (document.visibilityState === "visible" || !chat.loaded) pollChat(); }, 15000); }
 function stopChat(){ clearInterval(chat.timer); Object.assign(chat, { msgs: [], lastId: 0, unread: [], timer: null, loaded: false }); paintBell(); }
 async function pollChat(){
   if (!isAuthed) return;
