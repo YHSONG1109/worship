@@ -404,8 +404,8 @@
     <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요?</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
-      <button class="bell" id="open-metro" aria-label="메트로놈" style="font-size:20px;" title="찬양듣기 / 메트로놈">🎵</button>
       <div class="clock" id="clock"><b id="clock-t"></b><span id="clock-w"></span></div>
+      <button class="bell" id="open-metro" aria-label="메트로놈" style="font-size:20px;" title="찬양듣기 / 메트로놈">🎵</button>
       <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
     </div>
   </header>
@@ -779,6 +779,11 @@ async function doSave(){
   saveInFlight = true;
   try {
     const map = buildServerMap();
+    { // 콘티 I just added myself are not "new" for me
+      let old; try { old = new Set(JSON.parse(lastSaved.setlists || "[]").map(e => e.id)); } catch (e) { old = new Set(); }
+      const seen = slSeen();
+      if (seen) { state.setlists.forEach(e => { if (!old.has(e.id)) seen.add(e.id); }); localStorage.setItem(slKey(), JSON.stringify([...seen])); }
+    }
     const sets = [];
     for (const [key, value] of Object.entries(map)) {
       const str = JSON.stringify(value);
@@ -847,6 +852,7 @@ async function loadAll(){
   Object.entries(hymnIndex).forEach(([title, keyId]) => {
     state.hymnScores[title] = scoreRec(data, HYMN_SCORE_PREFIX, keyId);
   });
+  slCheck();
 }
 
 let dataStamp = "";
@@ -2703,11 +2709,30 @@ function markChatRead(){
   if (chat.lastId) localStorage.setItem(seenKey(), String(chat.lastId));
   paintBell();
 }
+// 콘티 that other people added since this device last looked (ids kept per team + member in localStorage)
+const slKey = () => "wd_sl_seen_" + teamId + "_" + (window.__userNo || 0);
+let slPrev = null;
+function slSeen(){ try { const v = JSON.parse(localStorage.getItem(slKey())); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; } }
+function slMarkSeen(){ localStorage.setItem(slKey(), JSON.stringify(state.setlists.map(e => e.id))); }
+const newSetlists = () => { const seen = slSeen(); return seen ? state.setlists.filter(e => !seen.has(e.id)) : []; };
+function slCheck(){
+  if (!slSeen()) slMarkSeen();                       // a new member / device starts with nothing unread
+  const now = new Set(state.setlists.map(e => e.id));
+  const added = slPrev ? state.setlists.filter(e => !slPrev.has(e.id)) : [];
+  slPrev = now;
+  const fresh = added.filter(e => newSetlists().some(n => n.id === e.id));
+  if (fresh.length) {
+    if (document.visibilityState === "visible") toastMsg("🎼 콘티가 올라왔어요");
+    else if ("Notification" in window && Notification.permission === "granted") { try { new Notification("🎼 콘티가 올라왔어요", { body: fresh[fresh.length - 1].date, icon: "icon-192.png", tag: "wd-setlist" }); } catch (e) {} }
+  }
+  paintBell();
+}
 function paintBell(){
   const b = document.getElementById("bell-badge");
   if (!b) return;
-  b.textContent = chat.unread.length > 99 ? "99+" : chat.unread.length;
-  b.classList.toggle("on", chat.unread.length > 0);
+  const n = chat.unread.length + newSetlists().length;
+  b.textContent = n > 99 ? "99+" : n;
+  b.classList.toggle("on", n > 0);
 }
 // ---------- 묵상나눔: free-form posts, YouTube links in a post play in the same player ----------
 const share = { posts: [], me: 0 };
@@ -2813,11 +2838,13 @@ function bindChat(){
 }
 function openBell(){
   const box = document.getElementById("bell-body");
-  const items = chat.unread.slice(-8).reverse();
-  box.innerHTML = items.length
-    ? items.map(m => `<button class="nt-item" data-gochat><b>${partIcon(m.part)} ${esc(m.name)} · ${fmtMsgTime(m.created_at)}</b>${esc(m.body.slice(0, 80))}</button>`).join("")
+  const items = chat.unread.slice(-8).reverse(), lists = newSetlists().slice(-5).reverse();
+  box.innerHTML = (items.length || lists.length)
+    ? lists.map(e => `<button class="nt-item" data-gohome><b>🎼 ${e.date}</b>콘티가 올라왔어요</button>`).join("") + items.map(m => `<button class="nt-item" data-gochat><b>${partIcon(m.part)} ${esc(m.name)} · ${fmtMsgTime(m.created_at)}</b>${esc(m.body.slice(0, 80))}</button>`).join("")
     : `<p class="warn">새 알림이 없어요.</p>`;
   box.querySelectorAll("[data-gochat]").forEach(b => b.onclick = goChat);
+  box.querySelectorAll("[data-gohome]").forEach(b => b.onclick = () => { closeSheets(); state.tab = "home"; render(); });
+  if (lists.length) { slMarkSeen(); paintBell(); }   // shown once, then the badge clears
   document.getElementById("bell-perm").style.display = ("Notification" in window && Notification.permission === "default") ? "" : "none";
   openSheet("sheet-bell");
 }
