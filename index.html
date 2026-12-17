@@ -2857,7 +2857,7 @@ async function expandList(list){
     await new Promise(ok => { yt.p = new YT.Player("yt-box", {
       playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1, listType: "playlist", list },
       events: { onReady: ok, onStateChange: onYtState, onError: onYtError } }); });
-  } else { yt.p.cuePlaylist({ listType: "playlist", list }); await new Promise(r => setTimeout(r, 700)); }
+  } else { while (typeof yt.p.cuePlaylist !== "function") await new Promise(r => setTimeout(r, 100)); yt.p.cuePlaylist({ listType: "playlist", list }); await new Promise(r => setTimeout(r, 700)); }
   for (let n = 0; n < 40; n++) {
     const a = yt.p.getPlaylist && yt.p.getPlaylist();
     if (a && a.length) return a;
@@ -2887,7 +2887,7 @@ async function startLinks(links, label){
   yt.q = []; yt.label = label; yt.errs = 0;
   document.body.classList.add("has-player"); mini.open = true; miniUpdate();
   $("np").classList.remove("open", "showq");
-  $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중...";
+  $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중..."; setHtml($("mini-play"), IC.pause);
   try { await ytApi(); } catch (err) { alert(err.message); return; }
   // links keep the order they were pasted in; a playlist link expands in place
   const q = [];
@@ -2918,7 +2918,8 @@ function playAt(i){
       playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1, autoplay: 1 },
       events: { onReady: (e) => e.target.playVideo(), onStateChange: onYtState, onError: onYtError },
     });
-  } else yt.p.loadVideoById(t.id);
+  } else if (typeof yt.p.loadVideoById !== "function") yt.want = t.id;   // preloaded player not ready yet: play as soon as it is
+  else yt.p.loadVideoById(t.id);
   paintPlayer();
 }
 function onYtState(e){
@@ -2948,7 +2949,7 @@ function step(dir, auto){
 }
 function setPlaying(on){
   const ic = on ? IC.pause : IC.play;
-  $("np-play").innerHTML = ic; $("mini-play").innerHTML = ic;
+  setHtml($("np-play"), ic); setHtml($("mini-play"), ic);
   clearInterval(yt.timer);
   if (on) yt.timer = setInterval(tick, 500);
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
@@ -3001,6 +3002,10 @@ function metroBpm(v, save){
 }
 // one bar for player + metronome: `open` in the app, `peek` (tap middle of score) in the 전체화면 viewer
 const mini = { open:false, peek:false, hide:null, sel:null };
+// only touch the DOM when a value changed: replacing the button's icon on every tap could swallow the click
+const setTxt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const setHtml = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
+const setSrc = (el, v) => { if (el.getAttribute("src") !== v) el.src = v; };
 function miniUpdate(){
   const focus = !!(state.present && state.present.focus);
   const vis = focus ? mini.peek : mini.open;
@@ -3008,7 +3013,7 @@ function miniUpdate(){
   document.body.classList.toggle("focusv", focus);
   document.body.classList.toggle("mini-on", mini.open && !focus);
   if (!document.body.classList.contains("has-player")) {
-    $("mini-play").innerHTML = IC.play;
+    setHtml($("mini-play"), IC.play);
     if (vis) paintPreview();
   }
   if (vis) paintChips();
@@ -3055,17 +3060,24 @@ const prev = {};
 const NOTE_IMG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#F3EEDD"/><path d="M26 11v15.5a4.500 4.500 0 1 1-2-3.700V15l-8 2v11a4.500 4.500 0 1 1-2-3.700V13z" fill="#C9A227"/></svg>');
 function paintPreview(){
   const e = defaultEntry();
-  if (!e || !hasLinks(e)) { $("mini-t").textContent = e ? "이 콘티에는 찬양 링크가 없어요" : "메트로놈"; $("mini-a").textContent = e ? e.date + " 콘티" : "연습용 박자"; $("mini-img").src = NOTE_IMG; return; }
-  ytApi().catch(() => {});
+  if (!e || !hasLinks(e)) { setTxt($("mini-t"), e ? "이 콘티에는 찬양 링크가 없어요" : "메트로놈"); setTxt($("mini-a"), e ? e.date + " 콘티" : "연습용 박자"); setSrc($("mini-img"), NOTE_IMG); return; }
   const id = (e.youtubeLinks.map(ytId).filter(Boolean))[0];
-  $("mini-img").src = id ? ytThumb(id) : NOTE_IMG;
-  $("mini-a").textContent = e.date + " 콘티 · ▶ 눌러서 재생";
-  if (!id) { $("mini-t").textContent = "이번 주 콘티 찬양"; return; }
-  if (prev[id]) { $("mini-t").textContent = prev[id]; return; }
-  $("mini-t").textContent = "이번 주 콘티 찬양";
+  // load the YouTube player now, paused on the first song, so ▶ only has to press play (fast, and inside the tap)
+  ytApi().then(() => {
+    if (id && !yt.p && !yt.pre && !document.body.classList.contains("has-player")) {
+      yt.pre = true;
+      yt.p = new YT.Player("yt-box", { videoId: id, playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, disablekb: 1 },
+        events: { onReady: () => { if (yt.want) { yt.p.loadVideoById(yt.want); yt.want = null; } }, onStateChange: onYtState, onError: onYtError } });
+    }
+  }).catch(() => {});
+  setSrc($("mini-img"), id ? ytThumb(id) : NOTE_IMG);
+  setTxt($("mini-a"), e.date + " 콘티 · ▶ 눌러서 재생");
+  if (!id) { setTxt($("mini-t"), "이번 주 콘티 찬양"); return; }
+  if (prev[id]) { setTxt($("mini-t"), prev[id]); return; }
+  setTxt($("mini-t"), "이번 주 콘티 찬양");
   prev[id] = "이번 주 콘티 찬양";
   fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
-    .then(r => r.json()).then(j => { prev[id] = j.title; if (!document.body.classList.contains("has-player")) $("mini-t").textContent = j.title; }).catch(() => {});
+    .then(r => r.json()).then(j => { prev[id] = j.title; if (!document.body.classList.contains("has-player")) setTxt($("mini-t"), j.title); }).catch(() => {});
 }
 // called when the viewer lands on a page: load that song's saved BPM
 function metroSong(page){
@@ -3093,7 +3105,9 @@ function initMetro(){
     if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)), true);
   };
   $("open-metro").onclick = listenOrMetro;
-  $("mini").addEventListener("pointerdown", () => { if (state.present && state.present.focus) miniUpdate(); });
+  $("mini").addEventListener("pointerdown", () => {
+    if (state.present && state.present.focus && mini.peek) { clearTimeout(mini.hide); mini.hide = setTimeout(() => { mini.peek = false; miniUpdate(); }, 8000); }
+  });
   // viewer (전체화면 보기): tap the middle of the score to show/hide the bar
   document.querySelector("#present .p-content").addEventListener("click", (e) => {
     const pr = $("present");
