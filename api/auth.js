@@ -111,6 +111,9 @@ export default async function handler(req, res) {
       if (!PARTS.includes(part)) return res.status(400).json({ error: "역할을 선택해주세요." });
       const { rows: inv } = await db.sql`UPDATE worship_invites SET uses = uses + 1 WHERE code = ${code} AND kind = 'member' AND NOT revoked RETURNING team_id`;
       if (!inv.length) return res.status(401).json({ error: "초대코드가 맞지 않거나 사용이 중지됐어요." });
+      // same name + role in this team = same person on another device: reuse the member (keeps their personal notes)
+      const { rows: same } = await db.sql`SELECT id FROM worship_members WHERE team_id = ${inv[0].team_id} AND name = ${name} AND part = ${part} AND role = 'member' ORDER BY id LIMIT 1`;
+      if (same.length) { login(same[0].id); return res.status(200).json({ ok: true }); }
       const { rows } = await db.sql`INSERT INTO worship_members (name, role, part, team_id) VALUES (${name}, 'member', ${part}, ${inv[0].team_id}) RETURNING id`;
       login(rows[0].id);
       return res.status(200).json({ ok: true });

@@ -1024,6 +1024,8 @@ async function loadTeam(body){
            <button class="btn btn-light" data-rename-team="${t.id}" data-name="${esc(t.name)}">이름</button>
            ${t.id === teamId ? "" : `<button class="btn btn-light" data-del-team="${t.id}" data-name="${esc(t.name)}">삭제</button>`}</div>`).join("")}
          <h3 style="margin-top:18px;">우리 팀 팀원 ${d.members.length}명</h3>` : `<h3>팀원 ${d.members.length}명</h3>`}
+       ${(() => { const c = {}; d.members.filter(m => m.role !== "owner").forEach(m => { const k = m.name + "|" + m.part; c[k] = (c[k] || 0) + 1; }); const n = Object.values(c).reduce((a, v) => a + (v > 1 ? v - 1 : 0), 0);
+         return n ? `<div class="mem"><span>같은 이름·역할이 중복된 줄 ${n}개</span><button class="btn btn-brass" data-merge-dups="1">중복 정리</button></div>` : ""; })()}
        ${d.members.map(m => `<div class="mem"><span>${PART_EMOJI[m.part] || "👤"} ${esc(m.name)}${m.part ? " · " + esc(m.part) : ""}${m.role === "owner" ? " · 관리자" : ""}</span>
          ${m.role === "owner" ? "" : `<button class="btn btn-light" data-remove="${m.id}" data-name="${esc(m.name)}">내보내기</button>`}</div>`).join("")}`;
   } catch (e) {
@@ -2800,6 +2802,7 @@ document.getElementById("content").addEventListener("click", (e) => {
   else if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
   else if (t.dataset.share) shareInvite(t.dataset.share);
   else if (t.dataset.revoke) { if (confirm("이 코드를 중지할까요? 이미 들어온 팀원은 그대로예요.")) loadTeam({ action: "revoke", code: t.dataset.revoke }); }
+  else if (t.dataset.mergeDups) { if (confirm("같은 이름·같은 역할인 팀원을 한 명으로 합칠게요.\n개인노트(필기)는 곡별로 합쳐져요. 계속할까요?")) loadTeam({ action: "merge-dups" }); }
   else if (t.dataset.remove) { if (confirm(t.dataset.name + "님을 내보낼까요? 이 기기에서는 다시 코드를 입력해야 들어와요.")) loadTeam({ action: "remove", id: Number(t.dataset.remove) }); }
 });
 document.getElementById("content").addEventListener("click", (e) => { if (e.target.closest("[data-logout]")) doLogout(); });
