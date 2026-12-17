@@ -278,7 +278,11 @@
   #mrow-m input[type=number]{width:54px;height:36px;text-align:center;font-size:16px;font-weight:700;border:1px solid #E9E2C8;border-radius:11px;flex-shrink:0;padding:0;}
   #mrow-m input[type=range]{flex:1 1 0;min-width:24px;max-width:90px;}
   #mrow-m{gap:4px;}
-  #mrow-m select{padding:0 2px;min-width:0;}
+  #mrow-m{position:relative;}
+  #m-pop{display:none;position:absolute;right:0;bottom:calc(100% + 6px);grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.28);z-index:5;}
+  #m-pop.open{display:grid;}
+  #m-pop button{width:78px;height:42px;font-size:16px;}
+  #mrow-m button#m-sig{min-width:52px;}
   body.mini-on main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
   .mini img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ECE8DC;flex-shrink:0;}
   .mini .pbtn{width:38px;height:38px;flex-shrink:0;}
@@ -397,10 +401,10 @@
   <div class="mchips" id="mchips"></div>
   <div class="mrow" id="mrow-yt"><div class="minfo" id="mini-info"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div></div>
     <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="닫기"></button></div>
-  <div class="mrow" id="mrow-m"><button id="m-on" aria-label="메트로놈">시작</button>
+  <div class="mrow" id="mrow-m"><div id="m-pop"><button data-sig="1/4">1/4</button><button data-sig="3/8">3/8</button><button data-sig="2/4">2/4</button><button data-sig="6/8">6/8</button><button data-sig="3/4">3/4</button><button data-sig="9/8">9/8</button><button data-sig="4/4">4/4</button><button data-sig="12/8">12/8</button></div><button id="m-on" aria-label="메트로놈">시작</button>
     <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
     <button id="m-tap">탭</button>
-    <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
+    <button id="m-sig" aria-label="박자">4/4</button>
     <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨"></div>
 </div>
 
@@ -2957,17 +2961,19 @@ function tick(){
 }
 
 // ---------- 메트로놈 ----------
-const metro = { on:false, bpm:100, beats:4, vol:.7, ctx:null, next:0, beat:0, timer:null, taps:[], song:null, hide:null, sil:null, wl:null };
-function metroClick(t, accent){
+const metro = { on:false, bpm:100, beats:4, den:4, vol:.7, ctx:null, next:0, beat:0, timer:null, taps:[], song:null, hide:null, sil:null, wl:null };
+function metroClick(t, level){
   const o = metro.ctx.createOscillator(), g = metro.ctx.createGain();
-  o.frequency.value = accent ? 1600 : 1000; o.type = "square";
+  o.frequency.value = level === 2 ? 1600 : level === 1 ? 1300 : 1000; o.type = "square";
   g.gain.setValueAtTime(metro.vol * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
   o.connect(g); g.connect(metro.ctx.destination); o.start(t); o.stop(t + .06);
 }
 function metroSched(){
   while (metro.next < metro.ctx.currentTime + .12) {
-    metroClick(metro.next, metro.beat % metro.beats === 0);
-    metro.beat++; metro.next += 60 / metro.bpm;
+    // x/4: a click per quarter. x/8: a click per eighth (BPM = quarter note), with a softer accent on each group of three (6/8, 9/8, 12/8)
+    const b = metro.beat % metro.beats;
+    metroClick(metro.next, b === 0 ? 2 : (metro.den === 8 && metro.beats > 3 && b % 3 === 0) ? 1 : 0);
+    metro.beat++; metro.next += 60 / metro.bpm * (4 / metro.den);
   }
 }
 function metroSet(on){
@@ -3073,7 +3079,14 @@ function initMetro(){
   $("m-up").onclick = () => metroBpm(metro.bpm + 1, true);
   $("m-dn").onclick = () => metroBpm(metro.bpm - 1, true);
   $("m-bpm").onchange = (e) => metroBpm(e.target.value, true);
-  $("m-sig").onchange = (e) => { metro.beats = +e.target.value; metro.beat = 0; };
+  $("m-sig").onclick = () => $("m-pop").classList.toggle("open");
+  document.addEventListener("click", (e) => { if (!e.target.closest("#m-sig,#m-pop")) $("m-pop").classList.remove("open"); });
+  $("m-pop").onclick = (e) => {
+    const b = e.target.closest("[data-sig]"); if (!b) return;
+    const [n, d] = b.dataset.sig.split("/").map(Number);
+    metro.beats = n; metro.den = d; metro.beat = 0;          // takes effect on the very next click, playing or not
+    $("m-sig").textContent = b.dataset.sig; $("m-pop").classList.remove("open");
+  };
   $("m-vol").oninput = (e) => { metro.vol = e.target.value / 100; };
   $("m-tap").onclick = () => {
     const n = Date.now(); metro.taps = metro.taps.filter(t => n - t < 2500); metro.taps.push(n);
