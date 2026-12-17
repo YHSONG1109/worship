@@ -255,6 +255,17 @@
   /* tap zones only exist in focus mode, and always sit BELOW the exit button */
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
   #present.focus .p-touchzone{display:block;}
+  /* metronome bar */
+  #metro{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(560px,calc(100% - 16px));z-index:1001;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;padding:10px 12px;background:rgba(255,255,255,.94);border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.35);}
+  #metro.open{display:flex;}
+  #metro button,#metro select{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:12px;min-width:40px;height:40px;font-size:15px;font-weight:700;cursor:pointer;padding:0 10px;}
+  #metro button.on{background:var(--brass);border-color:var(--brass);}
+  #metro input[type=number]{width:62px;height:40px;text-align:center;font-size:18px;font-weight:700;border:1px solid #E9E2C8;border-radius:12px;}
+  #metro .yt{display:none;gap:6px;}
+  body.has-player #metro .yt{display:flex;}
+  #metro .yt svg{width:20px;height:20px;vertical-align:middle;}
+  #metro input[type=range]{width:70px;}
+  #metro .x{margin-left:auto;}
   /* login screen */
   #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#F3F1E8,#FBFAF5);z-index:500;overflow:auto;}
   .login-card{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:30px 24px;box-shadow:var(--shadow);}
@@ -355,6 +366,7 @@
     <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요?</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
+      <button class="bell" id="open-metro" aria-label="메트로놈" style="font-size:20px;">🥁</button>
       <div class="clock" id="clock"><b id="clock-t"></b><span id="clock-w"></span></div>
       <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
     </div>
@@ -392,6 +404,13 @@
   <div class="np-foot"><button class="btn btn-light" id="np-q">☰ 재생목록</button></div>
 </div></div>
 
+<div id="metro"><span class="yt"><button id="m-prev"></button><button id="m-play"></button><button id="m-next"></button></span>
+  <button id="m-on" aria-label="메트로놈">🥁 시작</button>
+  <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
+  <button id="m-tap">탭</button>
+  <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
+  <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨">
+  <button class="x" id="m-x" aria-label="닫기">✕</button></div>
 <div id="present">
   <button class="p-exit" id="p-exit-btn">✕</button>
   <div class="p-fab"><button data-pa="draw">✏️ 필기</button></div>
@@ -690,7 +709,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     scoreIndex[title] = rec.keyId;
     map[SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [] };
+    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0 };
   });
   map["scoreIndex"] = scoreIndex;
 
@@ -699,7 +718,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     hymnIndex[title] = rec.keyId;
     map[HYMN_SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [] };
+    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0 };
   });
   map["hymnScoreIndex"] = hymnIndex;
 
@@ -761,6 +780,7 @@ function scoreRec(data, prefix, keyId){
     songForm: o ? (o.songForm || "") : legacy ? (g.songForm || "") : "",
     ann: o ? (o.ann || {}) : legacy ? (g.ann || {}) : {},
     parts: o ? (o.parts || []) : [],
+    bpm: o ? (o.bpm || 0) : 0,
   };
 }
 async function loadAll(){
@@ -2125,6 +2145,7 @@ function renderPresent(){
   }).join("");
   document.querySelectorAll("#p-dots [data-dot]").forEach(b=>{ b.onclick=()=>{ state.present.idx=parseInt(b.dataset.dot,10); renderPresent(); }; });
 
+  metroSong(cur);
   document.getElementById("present").classList.toggle("focus", state.present.focus);
   // 예배준비: score at full width (scroll down); 전체화면 보기: fit the whole page on screen
   document.getElementById("present").classList.toggle("fullsize", !state.present.focus);
@@ -2909,7 +2930,7 @@ function step(dir, auto){
 }
 function setPlaying(on){
   const ic = on ? IC.pause : IC.play;
-  $("np-play").innerHTML = ic; $("mini-play").innerHTML = ic;
+  $("m-play").innerHTML = ic; $("np-play").innerHTML = ic; $("mini-play").innerHTML = ic;
   clearInterval(yt.timer);
   if (on) yt.timer = setInterval(tick, 500);
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
@@ -2919,6 +2940,84 @@ function tick(){
   const d = yt.p.getDuration() || 0, c = yt.p.getCurrentTime() || 0;
   $("np-cur").textContent = fmtT(c); $("np-dur").textContent = fmtT(d);
   $("np-seek").value = d ? Math.round(c / d * 1000) : 0;
+}
+
+// ---------- 메트로놈 ----------
+const metro = { on:false, bpm:100, beats:4, vol:.7, ctx:null, next:0, beat:0, timer:null, taps:[], song:null, hide:null, sil:null, wl:null };
+function metroClick(t, accent){
+  const o = metro.ctx.createOscillator(), g = metro.ctx.createGain();
+  o.frequency.value = accent ? 1600 : 1000; o.type = "square";
+  g.gain.setValueAtTime(metro.vol * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  o.connect(g); g.connect(metro.ctx.destination); o.start(t); o.stop(t + .06);
+}
+function metroSched(){
+  while (metro.next < metro.ctx.currentTime + .12) {
+    metroClick(metro.next, metro.beat % metro.beats === 0);
+    metro.beat++; metro.next += 60 / metro.bpm;
+  }
+}
+function metroSet(on){
+  if (on === metro.on) return;
+  metro.on = on; $("m-on").classList.toggle("on", on); $("m-on").textContent = on ? "🥁 정지" : "🥁 시작";
+  if (on) {
+    metro.ctx = metro.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    metro.ctx.resume();
+    // iPhone silent switch mutes Web Audio; a looping silent <audio> moves it to the media channel
+    if (!metro.sil) { metro.sil = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA="); metro.sil.loop = true; }
+    metro.sil.play().catch(() => {});
+    metro.beat = 0; metro.next = metro.ctx.currentTime + .08;
+    metro.timer = setInterval(metroSched, 25);
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => metro.wl = l).catch(() => {});
+  } else {
+    clearInterval(metro.timer); if (metro.sil) metro.sil.pause();
+    if (metro.wl) { metro.wl.release().catch(() => {}); metro.wl = null; }
+  }
+}
+function metroBpm(v, save){
+  v = Math.max(30, Math.min(240, Math.round(+v) || 100));
+  metro.bpm = v; $("m-bpm").value = v;
+  const r = save && metro.song && metro.song.rec; // remember per song (team record)
+  if (r) { r.bpm = v; scheduleSave(); }
+}
+function metroAutoHide(){
+  clearTimeout(metro.hide);
+  if (state.present && state.present.focus && !metro.on) return; // hide timer only matters in the viewer
+  if (state.present && state.present.focus) metro.hide = setTimeout(() => $("metro").classList.remove("open"), 8000);
+}
+function metroToggleBar(show){
+  const m = $("metro"); m.classList.toggle("open", show === undefined ? !m.classList.contains("open") : show);
+  if (m.classList.contains("open") && state.present && state.present.focus) { clearTimeout(metro.hide); metro.hide = setTimeout(() => m.classList.remove("open"), 8000); }
+}
+// called when the viewer lands on a page: load that song's saved BPM
+function metroSong(page){
+  const store = page && annStoreFor(page.type);
+  const rec = store && store[page.title];
+  metro.song = rec ? { rec } : null;
+  if (rec && rec.bpm) metroBpm(rec.bpm, false);
+}
+function initMetro(){
+  $("m-on").onclick = () => metroSet(!metro.on);
+  $("m-up").onclick = () => metroBpm(metro.bpm + 1, true);
+  $("m-dn").onclick = () => metroBpm(metro.bpm - 1, true);
+  $("m-bpm").onchange = (e) => metroBpm(e.target.value, true);
+  $("m-sig").onchange = (e) => { metro.beats = +e.target.value; metro.beat = 0; };
+  $("m-vol").oninput = (e) => { metro.vol = e.target.value / 100; };
+  $("m-x").onclick = () => $("metro").classList.remove("open");
+  $("m-tap").onclick = () => {
+    const n = Date.now(); metro.taps = metro.taps.filter(t => n - t < 2500); metro.taps.push(n);
+    if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)), true);
+  };
+  $("m-prev").innerHTML = IC.prev; $("m-next").innerHTML = IC.next; $("m-play").innerHTML = IC.play;
+  $("m-prev").onclick = () => step(-1, false); $("m-next").onclick = () => step(1, false); $("m-play").onclick = togglePlay;
+  $("open-metro").onclick = () => metroToggleBar();
+  // any touch inside the bar keeps it visible
+  $("metro").addEventListener("pointerdown", () => { if (state.present && state.present.focus) metroToggleBar(true); });
+  // viewer (전체화면 보기): tap the middle of the score to show/hide the bar
+  document.querySelector("#present .p-content").addEventListener("click", (e) => {
+    const pr = $("present");
+    if (!pr.classList.contains("focus") || pr.classList.contains("drawing") || pr.classList.contains("formedit") || e.target.closest("button,input")) return;
+    metroToggleBar();
+  });
 }
 function togglePlay(){
   if (!yt.p || !yt.p.getPlayerState) return;
@@ -2945,7 +3044,7 @@ function paintPlayer(){
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || "", artist: t.author || "", album: yt.label, artwork: [{ src: ytThumb(t.id), sizes: "480x360", type: "image/jpeg" }] });
   }
 }
-(function initPlayer(){
+(function initPlayer(){ initMetro();
   $("np-play").innerHTML = IC.play; $("mini-play").innerHTML = IC.play;
   $("np-prev").innerHTML = IC.prev; $("np-next").innerHTML = IC.next; $("mini-next").innerHTML = IC.next; $("mini-prev").innerHTML = IC.prev;
   $("mini-close").innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.4 5L5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg>';
