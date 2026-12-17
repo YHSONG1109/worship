@@ -49,7 +49,7 @@
   .bell .badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;}
   .bell .badge.on{display:flex;}
   .tab-content.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 176px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
-  body.has-player .tab-content.chat{min-height:calc(100dvh - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+  body.mini-on .tab-content.chat{min-height:calc(100dvh - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
   .chat-list{flex:1;display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;}
   .msg .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
   .msg{max-width:80%;align-self:flex-start;}
@@ -255,17 +255,6 @@
   /* tap zones only exist in focus mode, and always sit BELOW the exit button */
   .p-touchzone{display:none;position:absolute;top:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 92px);width:18%;z-index:1;}
   #present.focus .p-touchzone{display:block;}
-  /* metronome bar */
-  #metro{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(560px,calc(100% - 16px));z-index:1001;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;padding:10px 12px;background:rgba(255,255,255,.94);border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.35);}
-  #metro.open{display:flex;}
-  #metro button,#metro select{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:12px;min-width:40px;height:40px;font-size:15px;font-weight:700;cursor:pointer;padding:0 10px;}
-  #metro button.on{background:var(--brass);border-color:var(--brass);}
-  #metro input[type=number]{width:62px;height:40px;text-align:center;font-size:18px;font-weight:700;border:1px solid #E9E2C8;border-radius:12px;}
-  #metro .yt{display:none;gap:6px;}
-  body.has-player #metro .yt{display:flex;}
-  #metro .yt svg{width:20px;height:20px;vertical-align:middle;}
-  #metro input[type=range]{width:70px;}
-  #metro .x{margin-left:auto;}
   /* login screen */
   #login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#F3F1E8,#FBFAF5);z-index:500;overflow:auto;}
   .login-card{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:30px 24px;box-shadow:var(--shadow);}
@@ -273,9 +262,21 @@
   .code-input{text-align:center;font-size:26px !important;letter-spacing:.3em;font-weight:700;text-transform:uppercase;}
   .linkbtn{background:none;border:0;color:var(--brass);font:600 14px 'GmarketSans',-apple-system,'Noto Sans KR',sans-serif;min-height:44px;cursor:pointer;}
   /* now-playing (YouTube) */
-  .mini{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:29;display:none;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(70,60,20,.18);cursor:pointer;}
-  body.has-player .mini{display:flex;}
-  body.has-player main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
+  .mini{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:29;display:none;flex-direction:column;gap:6px;padding:8px 10px;background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(70,60,20,.18);}
+  .mini.show{display:flex;}
+  body.focusv .mini{z-index:1001;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 16px));}
+  .mrow{display:flex;align-items:center;gap:6px;}
+  #mrow-yt{display:none;}
+  body.has-player #mrow-yt{display:flex;}
+  .minfo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;}
+  #mrow-m{justify-content:space-between;padding-top:2px;}
+  #mrow-yt+#mrow-m{border-top:1px solid #F0EAD3;padding-top:8px;}
+  #mrow-m button,#mrow-m select{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:11px;min-width:34px;height:36px;font-size:14px;font-weight:700;cursor:pointer;padding:0 8px;flex-shrink:0;}
+  #mrow-m button.on{background:var(--brass);border-color:var(--brass);}
+  #mrow-m input[type=number]{width:54px;height:36px;text-align:center;font-size:16px;font-weight:700;border:1px solid #E9E2C8;border-radius:11px;flex-shrink:0;padding:0;}
+  #mrow-m input[type=range]{flex:1 1 0;min-width:24px;max-width:90px;}
+  #mrow-m{gap:4px;}
+  body.mini-on main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
   .mini img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ECE8DC;flex-shrink:0;}
   .mini .pbtn{width:38px;height:38px;flex-shrink:0;}
   .mini .pbtn svg{width:22px;height:22px;}
@@ -288,7 +289,7 @@
   .pbtn.big{width:72px;height:72px;background:#333333;color:#fff;}
   .pbtn.big svg{width:34px;height:34px;}
   @media(min-width:900px){.mini{left:212px;right:auto;bottom:16px;width:420px;}}
-  .np{position:fixed;inset:0;z-index:150;background:linear-gradient(180deg,#FFF3C2,#FBFAF5 55%);transform:translateY(100%);transition:transform .28s ease;overflow:auto;visibility:hidden;}
+  .np{position:fixed;inset:0;z-index:1100;background:linear-gradient(180deg,#FFF3C2,#FBFAF5 55%);transform:translateY(100%);transition:transform .28s ease;overflow:auto;visibility:hidden;}
   .np.open{transform:none;visibility:visible;}
   @media(prefers-reduced-motion:reduce){.np{transition:none;}}
   .np-in{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);min-height:100%;display:flex;flex-direction:column;}
@@ -366,7 +367,7 @@
     <div class="title"><h1 class="serif" id="team-title">찬양팀</h1><p>이번주 콘티 뭐에요?</p></div>
     <div id="save-status" class="save-status"></div>
     <div class="top-right">
-      <button class="bell" id="open-metro" aria-label="메트로놈" style="font-size:20px;">🥁</button>
+      <button class="bell" id="open-metro" aria-label="메트로놈" style="font-size:20px;" title="찬양듣기 / 메트로놈">🎵</button>
       <div class="clock" id="clock"><b id="clock-t"></b><span id="clock-w"></span></div>
       <button class="bell" id="open-bell" aria-label="알림"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="badge" id="bell-badge"></span></button>
     </div>
@@ -389,7 +390,16 @@
   <button class="btn btn-brass" id="bell-chat">💬 메신저 열기</button>
 </div></div>
 
-<div class="mini" id="mini"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div>
+<div class="mini" id="mini">
+  <div class="mrow" id="mrow-yt"><div class="minfo" id="mini-info"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div></div>
+    <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
+  <div class="mrow" id="mrow-m"><button id="m-on" aria-label="메트로놈">🥁 시작</button>
+    <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
+    <button id="m-tap">탭</button>
+    <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
+    <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨">
+    <button id="m-x" aria-label="닫기">✕</button></div>
+</div>
   <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
 
 <div class="np" id="np"><div class="np-in">
@@ -404,13 +414,6 @@
   <div class="np-foot"><button class="btn btn-light" id="np-q">☰ 재생목록</button></div>
 </div></div>
 
-<div id="metro"><span class="yt"><button id="m-prev"></button><button id="m-play"></button><button id="m-next"></button></span>
-  <button id="m-on" aria-label="메트로놈">🥁 시작</button>
-  <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
-  <button id="m-tap">탭</button>
-  <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
-  <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨">
-  <button class="x" id="m-x" aria-label="닫기">✕</button></div>
 <div id="present">
   <button class="p-exit" id="p-exit-btn">✕</button>
   <div class="p-fab"><button data-pa="draw">✏️ 필기</button></div>
@@ -968,7 +971,7 @@ async function resetClient(){
   stopChat();
   closeSheets();
   if (yt.p) yt.p.pauseVideo();
-  document.body.classList.remove("has-player"); $("np").classList.remove("open"); yt.q = [];
+  document.body.classList.remove("has-player"); $("np").classList.remove("open"); yt.q = []; mini.open = false; mini.peek = false; miniUpdate();
   await boot();
 }
 
@@ -1978,7 +1981,7 @@ function closePresent(){
   state.present = null;
   const el = document.getElementById("present");
   el.classList.remove("open");
-  el.classList.remove("focus");
+  el.classList.remove("focus"); mini.peek = false; miniUpdate();
   render();   // refresh the tab behind so new handwriting shows on the thumbnails
 }
 function presentSlides(entry){
@@ -2145,7 +2148,7 @@ function renderPresent(){
   }).join("");
   document.querySelectorAll("#p-dots [data-dot]").forEach(b=>{ b.onclick=()=>{ state.present.idx=parseInt(b.dataset.dot,10); renderPresent(); }; });
 
-  metroSong(cur);
+  metroSong(cur); mini.peek = false; miniUpdate();
   document.getElementById("present").classList.toggle("focus", state.present.focus);
   // 예배준비: score at full width (scroll down); 전체화면 보기: fit the whole page on screen
   document.getElementById("present").classList.toggle("fullsize", !state.present.focus);
@@ -2867,8 +2870,8 @@ function startEntry(entryId){
 async function startLinks(links, label){
   if (!links.some(u => ytId(u) || ytListId(u))) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 또는 재생목록 링크만 지원해요)"); return; }
   yt.q = []; yt.label = label; yt.errs = 0;
-  document.body.classList.add("has-player");
-  $("np").classList.add("open"); $("np").classList.remove("showq");
+  document.body.classList.add("has-player"); mini.open = true; miniUpdate();
+  $("np").classList.remove("open", "showq");
   $("np-t").textContent = "재생목록 불러오는 중..."; $("mini-t").textContent = "불러오는 중...";
   try { await ytApi(); } catch (err) { alert(err.message); return; }
   // links keep the order they were pasted in; a playlist link expands in place
@@ -2878,7 +2881,7 @@ async function startLinks(links, label){
     if (id) q.push({ id, url: u });
     else if (list) (await expandList(list)).forEach(v => q.push({ id: v, url: "https://www.youtube.com/watch?v=" + v }));
   }
-  if (!q.length) { alert("재생목록을 불러오지 못했어요. 비공개 재생목록이거나 인터넷 문제일 수 있어요."); $("np").classList.remove("open"); document.body.classList.remove("has-player"); return; }
+  if (!q.length) { alert("재생목록을 불러오지 못했어요. 비공개 재생목록이거나 인터넷 문제일 수 있어요."); $("np").classList.remove("open"); document.body.classList.remove("has-player"); mini.open = false; miniUpdate(); return; }
   yt.q = q;
   playAt(0);
 }
@@ -2930,7 +2933,7 @@ function step(dir, auto){
 }
 function setPlaying(on){
   const ic = on ? IC.pause : IC.play;
-  $("m-play").innerHTML = ic; $("np-play").innerHTML = ic; $("mini-play").innerHTML = ic;
+  $("np-play").innerHTML = ic; $("mini-play").innerHTML = ic;
   clearInterval(yt.timer);
   if (on) yt.timer = setInterval(tick, 500);
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
@@ -2979,14 +2982,28 @@ function metroBpm(v, save){
   const r = save && metro.song && metro.song.rec; // remember per song (team record)
   if (r) { r.bpm = v; scheduleSave(); }
 }
-function metroAutoHide(){
-  clearTimeout(metro.hide);
-  if (state.present && state.present.focus && !metro.on) return; // hide timer only matters in the viewer
-  if (state.present && state.present.focus) metro.hide = setTimeout(() => $("metro").classList.remove("open"), 8000);
+// one bar for player + metronome: `open` in the app, `peek` (tap middle of score) in the 전체화면 viewer
+const mini = { open:false, peek:false, hide:null };
+function miniUpdate(){
+  const focus = !!(state.present && state.present.focus);
+  const vis = focus ? mini.peek : mini.open;
+  $("mini").classList.toggle("show", vis);
+  document.body.classList.toggle("focusv", focus);
+  document.body.classList.toggle("mini-on", mini.open && !focus);
+  clearTimeout(mini.hide);
+  if (focus && vis) mini.hide = setTimeout(() => { mini.peek = false; miniUpdate(); }, 8000);
 }
-function metroToggleBar(show){
-  const m = $("metro"); m.classList.toggle("open", show === undefined ? !m.classList.contains("open") : show);
-  if (m.classList.contains("open") && state.present && state.present.focus) { clearTimeout(metro.hide); metro.hide = setTimeout(() => m.classList.remove("open"), 8000); }
+function miniToggle(){ if (state.present && state.present.focus) mini.peek = !mini.peek; else mini.open = !mini.open; miniUpdate(); }
+// top-bar button: open the bar; with no player yet, start this week's 콘티 (else the latest past one)
+function listenOrMetro(){
+  const hasP = document.body.classList.contains("has-player");
+  if (mini.open) { mini.open = false; return miniUpdate(); }
+  mini.open = true; miniUpdate();
+  if (hasP) return;
+  const ok = e => (e.youtubeLinks || []).some(u => ytId(u) || ytListId(u));
+  const today = new Date().toLocaleDateString("sv"), l = state.setlists.filter(ok).sort((a,b)=>a.date<b.date?-1:1);
+  const e = l.find(x => x.date >= today) || l[l.length-1];
+  if (e) startLinks(e.youtubeLinks, e.date + " 콘티");
 }
 // called when the viewer lands on a page: load that song's saved BPM
 function metroSong(page){
@@ -3002,21 +3019,18 @@ function initMetro(){
   $("m-bpm").onchange = (e) => metroBpm(e.target.value, true);
   $("m-sig").onchange = (e) => { metro.beats = +e.target.value; metro.beat = 0; };
   $("m-vol").oninput = (e) => { metro.vol = e.target.value / 100; };
-  $("m-x").onclick = () => $("metro").classList.remove("open");
+  $("m-x").onclick = () => { metroSet(false); if (state.present && state.present.focus) mini.peek = false; else mini.open = false; miniUpdate(); };
   $("m-tap").onclick = () => {
     const n = Date.now(); metro.taps = metro.taps.filter(t => n - t < 2500); metro.taps.push(n);
     if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)), true);
   };
-  $("m-prev").innerHTML = IC.prev; $("m-next").innerHTML = IC.next; $("m-play").innerHTML = IC.play;
-  $("m-prev").onclick = () => step(-1, false); $("m-next").onclick = () => step(1, false); $("m-play").onclick = togglePlay;
-  $("open-metro").onclick = () => metroToggleBar();
-  // any touch inside the bar keeps it visible
-  $("metro").addEventListener("pointerdown", () => { if (state.present && state.present.focus) metroToggleBar(true); });
+  $("open-metro").onclick = listenOrMetro;
+  $("mini").addEventListener("pointerdown", () => { if (state.present && state.present.focus) miniUpdate(); });
   // viewer (전체화면 보기): tap the middle of the score to show/hide the bar
   document.querySelector("#present .p-content").addEventListener("click", (e) => {
     const pr = $("present");
     if (!pr.classList.contains("focus") || pr.classList.contains("drawing") || pr.classList.contains("formedit") || e.target.closest("button,input")) return;
-    metroToggleBar();
+    miniToggle();
   });
 }
 function togglePlay(){
@@ -3058,14 +3072,14 @@ function paintPlayer(){
     e.stopPropagation();
     if (yt.p && yt.p.stopVideo) yt.p.stopVideo();
     setPlaying(false); yt.q = [];
-    document.body.classList.remove("has-player"); $("np").classList.remove("open");
+    document.body.classList.remove("has-player"); $("np").classList.remove("open"); mini.open = false; miniUpdate();
   };
   $("np-prev").onclick = () => { if (yt.p && yt.p.getCurrentTime() > 3) yt.p.seekTo(0, true); else step(-1, false); };
   $("np-repeat").onclick = () => { yt.repeat = yt.repeat === "all" ? "one" : yt.repeat === "one" ? "off" : "all"; paintPlayer(); };
   $("np-shuffle").onclick = () => { yt.shuffle = !yt.shuffle; paintPlayer(); };
   $("np-q").onclick = () => $("np").classList.toggle("showq");
   $("np-down").onclick = () => $("np").classList.remove("open");
-  $("mini").onclick = () => $("np").classList.add("open");
+  $("mini-info").onclick = () => $("np").classList.add("open");
   $("np-list").onclick = (e) => { const li = e.target.closest("li"); if (li) { $("np").classList.remove("showq"); playAt(+li.dataset.qi); } };
   const sk = $("np-seek");
   sk.addEventListener("input", () => { yt.seeking = true; $("np-cur").textContent = fmtT(yt.p.getDuration() * sk.value / 1000); });
