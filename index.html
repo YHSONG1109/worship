@@ -1124,7 +1124,7 @@ function render(){
   else if(state.tab==="chat"){ content.innerHTML=renderChat(); bindChat(); return; }
   bindContentEvents();
 }
-const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["metro","🥁","메트로놈"],["admin","🔑","관리자"]];
+const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["metro","🥁","메트로놈"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["admin","🔑","관리자"]];
 // the leader (who made the invite codes) sees everything; invited members only see these three
 const DEFAULT_MEMBER_TABS = ["score","chat","share","metro"];
 const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => t[0] === "home" || (teamTabs || DEFAULT_MEMBER_TABS).includes(t[0]));
