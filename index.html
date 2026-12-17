@@ -1036,7 +1036,7 @@ async function loadTeam(body){
     const d = await api("/api/team", body ? { method: "POST", body: JSON.stringify(body) } : undefined);
     const live = d.invites.filter(i => !i.revoked);
     box.innerHTML =
-      `<p class="warn" style="margin:0 0 10px;">코드를 만들어 팀원에게 전달하세요. 팀원은 코드와 이름만 입력하면 들어와요. 새 팀원이 다 들어오면 코드를 중지해 두세요.</p>
+      `${d.teams ? '<div id="usage-box"></div>' : ""}<p class="warn" style="margin:0 0 10px;">코드를 만들어 팀원에게 전달하세요. 팀원은 코드와 이름만 입력하면 들어와요. 새 팀원이 다 들어오면 코드를 중지해 두세요.</p>
        ${live.map(i => `<div class="inv"><span class="code">${esc(i.code)}</span>
          <span class="meta">${esc(i.label || "이름 없음")} · ${i.uses}번 사용</span>
          <button class="btn btn-brass" data-share="${esc(i.code)}">초대 문구 복사</button>
@@ -1065,9 +1065,28 @@ async function loadTeam(body){
          return n ? `<div class="mem"><span>같은 이름·역할이 중복된 줄 ${n}개</span><button class="btn btn-brass" data-merge-dups="1">중복 정리</button></div>` : ""; })()}
        ${d.members.map(m => `<div class="mem"><span>${PART_EMOJI[m.part] || "👤"} ${esc(m.name)}${m.part ? " · " + esc(m.part) : ""}${m.role === "owner" ? " · 관리자" : ""}</span>
          ${m.role === "owner" ? "" : `<button class="btn btn-light" data-remove="${m.id}" data-name="${esc(m.name)}">내보내기</button>`}</div>`).join("")}`;
+    if (d.teams) loadUsage();
   } catch (e) {
     box.innerHTML = `<p class="warn" style="color:var(--danger);">${esc(e.message || "불러오지 못했어요")}</p>`;
   }
+}
+// 총관리자 only: how full the free storage is (green < 60%, yellow < 80%, red above) + a cleanup button
+const fmtB = (n) => n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(2) + " GB" : n >= 1024 ** 2 ? (n / 1024 ** 2).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+async function loadUsage(run){
+  const el = document.getElementById("usage-box"); if (!el) return;
+  try {
+    if (run) { const r = await api("/api/usage", { method: "POST", body: JSON.stringify({}) }); toastMsg(`정리 완료: 사진 ${r.images}장(${fmtB(r.bytes)}), 메신저 ${r.messages}건, 묵상 ${r.posts}건`); }
+    const u = await api("/api/usage?admin=1");
+    const row = (label, used, limit) => { const pc = used / limit * 100, lv = pc < 60 ? ["안전", "#12A150"] : pc < 80 ? ["주의", "#E8A400"] : ["위험", "#D93636"];
+      return { lv: lv[0], html: `<div style="margin:8px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;"><span>${label}</span><span style="color:${lv[1]};">${lv[0]} · ${fmtB(used)} / ${fmtB(limit)} (${pc < 0.1 ? "<0.1" : pc.toFixed(1)}%)</span></div>
+        <div style="height:10px;background:#EDE7D0;border-radius:99px;overflow:hidden;margin-top:4px;"><div style="width:${Math.max(1, Math.min(100, pc))}%;height:100%;background:${lv[1]};"></div></div></div>` }; };
+    const a = row("악보 사진 (Vercel Blob)", u.blobBytes, u.limits.blob), b = row("데이터베이스 (Turso)", u.dbBytes, u.limits.db), c = u.cleanable;
+    const hot = a.lv !== "안전" || b.lv !== "안전", any = c.images || c.messages || c.posts;
+    el.innerHTML = `<h3 style="margin:0 0 4px;">저장 공간 <small style="font-weight:600;color:var(--muted)">총관리자만 보여요</small></h3>${a.html}${b.html}
+      ${hot ? `<p class="warn" style="margin:6px 0;">${any ? `정리하면 사용 안 하는 악보 사진 ${c.images}장(${fmtB(c.imageBytes)}), ${c.keepDays}일 지난 메신저 ${c.messages}건·묵상 ${c.posts}건이 지워져요.` : "지금 자동으로 정리할 수 있는 것이 없어요. 필요한 정리는 Claude와 상의하세요."}</p>
+      ${any ? `<button class="btn btn-brass" data-usage-clean="1" style="width:auto;">🧹 정리하기</button>` : ""}` : `<p class="warn" style="margin:6px 0 0;">여유 있어요. 주의(노랑)나 위험(빨강)이 되면 정리 버튼이 나타나요.</p>`}
+      <hr style="border:0;border-top:1px solid #E9E2C8;margin:14px 0;">`;
+  } catch (e) { el.innerHTML = `<p class="warn">저장 공간을 확인하지 못했어요. ${esc(e.message || "")}</p>`; }
 }
 // copy a 콘티 with its 악보/가사/송폼 (not 필기) to another team of this leader
 async function copyEntry(entry){
@@ -2840,6 +2859,7 @@ document.getElementById("content").addEventListener("click", (e) => {
   else if (t.id === "inv-new") loadTeam({ action: "invite", label: document.getElementById("inv-label").value });
   else if (t.dataset.share) shareInvite(t.dataset.share);
   else if (t.dataset.revoke) { if (confirm("이 코드를 중지할까요? 이미 들어온 팀원은 그대로예요.")) loadTeam({ action: "revoke", code: t.dataset.revoke }); }
+  else if (t.dataset.usageClean) { if (confirm("사용 안 하는 악보 사진과 90일 지난 메신저·묵상 글을 지워요. 되돌릴 수 없어요. 계속할까요?")) loadUsage(true); }
   else if (t.dataset.mergeDups) { if (confirm("같은 이름·같은 역할인 팀원을 한 명으로 합칠게요.\n개인노트(필기)는 곡별로 합쳐져요. 계속할까요?")) loadTeam({ action: "merge-dups" }); }
   else if (t.dataset.remove) { if (confirm(t.dataset.name + "님을 내보낼까요? 이 기기에서는 다시 코드를 입력해야 들어와요.")) loadTeam({ action: "remove", id: Number(t.dataset.remove) }); }
 });
