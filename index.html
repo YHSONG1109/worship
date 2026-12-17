@@ -66,6 +66,8 @@
   .part-row{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px;}
   .part-chip{border:1px solid #E9E2C8;background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;color:#333;font-family:inherit;}
   .part-chip.on{background:var(--brass);border-color:var(--brass);}
+  .ftempo{margin-left:auto;font-size:12px;font-weight:700;color:#8A8470;white-space:nowrap;}
+  #present.focus .ftempo{color:#bbb;}
   .formbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px;min-height:22px;flex-shrink:0;}
   .fchip{color:#fff;font-weight:800;font-size:12px;padding:2px 8px;border-radius:7px;line-height:1.3;}
   .fempty{font-size:12px;color:#A09A86;}
@@ -279,9 +281,37 @@
   #mrow-m input[type=range]{flex:1 1 0;min-width:24px;max-width:90px;}
   #mrow-m{gap:4px;}
   #mrow-m{position:relative;}
-  #m-pop{display:none;position:absolute;right:0;bottom:calc(100% + 6px);grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.28);z-index:5;}
-  #m-pop.open{display:grid;}
-  #m-pop button{width:78px;height:42px;font-size:16px;}
+  .sigpop{display:none;position:absolute;right:0;bottom:calc(100% + 6px);grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.28);z-index:5;}
+  .sigpop.open{display:grid;}
+  .sigpop button{width:78px;height:42px;font-size:16px;border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:11px;font-weight:700;cursor:pointer;}
+  #mrow-t{gap:8px;}
+  #mrow-t button{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:11px;height:34px;font-size:13px;font-weight:700;cursor:pointer;padding:0 12px;white-space:nowrap;}
+  #mrow-t input[type=range]{flex:1;min-width:60px;}
+  /* 곡별 템포 sheet + 메트로놈 탭 */
+  #tp-sheet{position:fixed;inset:0;z-index:1200;display:none;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;}
+  #tp-sheet.open{display:flex;}
+  .tp-panel{background:#fff;width:min(560px,100%);max-height:80dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 16px);}
+  .tp-panel h3{margin:0 0 4px;font-size:17px;}
+  .trow{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid #F0EAD3;}
+  .trow .n{width:20px;color:var(--muted);font-size:13px;flex-shrink:0;}
+  .trow .t{flex:1;min-width:0;font-weight:700;font-size:14px;}
+  .trow .t small{display:block;font-weight:600;color:var(--muted);font-size:12px;}
+  .trow button,.mp-nav button{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:10px;height:34px;padding:0 10px;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap;}
+  .trow.cur .t{color:var(--brass-dark);}
+  .mp{max-width:520px;margin:0 auto;text-align:center;position:relative;}
+  #mt-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:18px 0 8px;min-height:36px;}
+  #mt-dots i{width:34px;height:34px;border-radius:50%;background:#E4DCBE;display:block;}
+  #mt-dots i.on{background:var(--brass);}
+  .mp-bpm{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0;}
+  .mp-bpm button{width:52px;height:52px;border-radius:50%;border:1px solid #E9E2C8;background:#F3EEDD;font-size:26px;font-weight:700;cursor:pointer;}
+  #mt-bpm{width:130px;font-size:54px;font-weight:700;text-align:center;border:0;background:none;color:var(--text);padding:0;}
+  .mp-ctl{display:flex;align-items:center;justify-content:space-around;margin:10px 0 6px;position:relative;}
+  .mp-ctl .side{border:1px solid #E9E2C8;background:#F3EEDD;border-radius:14px;height:46px;min-width:76px;font-size:17px;font-weight:700;cursor:pointer;}
+  #mt-play{width:84px;height:84px;border-radius:50%;border:0;background:var(--brass);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  #mt-play svg{width:42px;height:42px;}
+  .mp-nav{display:flex;gap:8px;align-items:center;margin:14px 0 4px;}
+  .mp-nav b{flex:1;font-size:14px;}
+  .mp-sec{text-align:left;margin-top:18px;}
   #mrow-m button#m-sig{min-width:52px;}
   body.mini-on main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
   .mini img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ECE8DC;flex-shrink:0;}
@@ -401,12 +431,15 @@
   <div class="mchips" id="mchips"></div>
   <div class="mrow" id="mrow-yt"><div class="minfo" id="mini-info"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div></div>
     <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="닫기"></button></div>
-  <div class="mrow" id="mrow-m"><div id="m-pop"><button data-sig="1/4">1/4</button><button data-sig="3/8">3/8</button><button data-sig="2/4">2/4</button><button data-sig="6/8">6/8</button><button data-sig="3/4">3/4</button><button data-sig="9/8">9/8</button><button data-sig="4/4">4/4</button><button data-sig="12/8">12/8</button></div><button id="m-on" aria-label="메트로놈">시작</button>
+  <div class="mrow" id="mrow-m"><div id="m-pop" class="sigpop"></div><button id="m-on" aria-label="메트로놈">시작</button>
     <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
     <button id="m-tap">탭</button>
     <button id="m-sig" aria-label="박자">4/4</button>
-    <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨"></div>
+    </div>
+  <div class="mrow" id="mrow-t"><button id="m-tempo">🎼 곡별 템포</button><input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨"></div>
 </div>
+
+<div id="tp-sheet"><div class="tp-panel"><div style="display:flex;align-items:center;"><h3 style="flex:1">곡별 템포</h3><button class="pbtn" id="tp-close" aria-label="닫기" style="font-size:20px;">✕</button></div><div id="tp-body"></div></div></div>
 
 <div class="np" id="np"><div class="np-in">
   <div class="np-top"><button class="pbtn" id="np-down" aria-label="접기"></button><span class="sub" id="np-sub"></span><a id="np-yt" href="#" target="_blank" rel="noopener noreferrer">YouTube 앱</a></div>
@@ -718,7 +751,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     scoreIndex[title] = rec.keyId;
     map[SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0 };
+    map[TF + SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0, sig: rec.sig || "" };
   });
   map["scoreIndex"] = scoreIndex;
 
@@ -727,7 +760,7 @@ function buildServerMap(){
     if (!rec.keyId) rec.keyId = uid();
     hymnIndex[title] = rec.keyId;
     map[HYMN_SCORE_PREFIX + rec.keyId] = { images: rec.images || [], songForm: (rec.g || {}).songForm || "", ann: (rec.g || {}).ann || {} };
-    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0 };
+    map[TF + HYMN_SCORE_PREFIX + rec.keyId] = { songForm: rec.songForm || "", ann: rec.ann || {}, parts: rec.parts || [], bpm: rec.bpm || 0, sig: rec.sig || "" };
   });
   map["hymnScoreIndex"] = hymnIndex;
 
@@ -789,7 +822,7 @@ function scoreRec(data, prefix, keyId){
     songForm: o ? (o.songForm || "") : legacy ? (g.songForm || "") : "",
     ann: o ? (o.ann || {}) : legacy ? (g.ann || {}) : {},
     parts: o ? (o.parts || []) : [],
-    bpm: o ? (o.bpm || 0) : 0,
+    bpm: o ? (o.bpm || 0) : 0, sig: o ? (o.sig || "") : "",
   };
 }
 async function loadAll(){
@@ -826,7 +859,7 @@ async function refreshFromServer(silent){
     if (!silent) setStatus("불러오는 중...");
     await loadAll();
     // these tabs load their own data; redrawing would blank them
-    if (!["admin", "chat", "share"].includes(state.tab)) render();
+    if (!["admin", "chat", "share", "metro"].includes(state.tab)) render();
     setStatus("");
   } catch (e) {
     if (!silent) setStatus("불러오기 실패: " + (e && e.message ? e.message : "오류"), true);
@@ -1046,7 +1079,7 @@ async function copyEntry(entry){
   const records = [], lyr = {}, hlyr = {};
   const grab = (hymn, titles) => (titles || []).forEach(t => {
     const r = (hymn ? state.hymnScores : state.scores)[t];
-    if (r) { const ann = {}; Object.keys(r.ann || {}).forEach(k => { if (k.startsWith("s:")) ann[k] = r.ann[k]; }); records.push({ hymn, title: t, images: r.images || [], songForm: r.songForm || "", ann, parts: r.parts || [] }); }
+    if (r) { const ann = {}; Object.keys(r.ann || {}).forEach(k => { if (k.startsWith("s:")) ann[k] = r.ann[k]; }); records.push({ hymn, title: t, images: r.images || [], songForm: r.songForm || "", ann, parts: r.parts || [], bpm: r.bpm || 0, sig: r.sig || "" }); }
     const l = (hymn ? state.hymnLyrics : state.lyrics)[t]; if (l) (hymn ? hlyr : lyr)[t] = l;
   });
   grab(false, [...entry.songs, ...(entry.decisions || [])]); grab(true, entry.hymns);
@@ -1085,14 +1118,15 @@ function render(){
   else if(state.tab==="lyrics") content.innerHTML=renderLyrics();
   else if(state.tab==="hymn") content.innerHTML=renderHymn();
   else if(state.tab==="stats") content.innerHTML=renderStats();
+  else if(state.tab==="metro"){ content.innerHTML=renderMetro(); bindMetro(); return; }
   else if(state.tab==="admin"){ content.innerHTML=`<p class="eyebrow">ADMIN</p><h2 class="section-title">관리자</h2><h3 style="margin:14px 0 8px;">초대코드 · 팀원</h3><div id="team-body"><p class="warn">불러오는 중...</p></div>${profileFooter()}`; loadTeam(); return; }
   else if(state.tab==="share"){ content.innerHTML=renderShare(); bindShare(); return; }
   else if(state.tab==="chat"){ content.innerHTML=renderChat(); bindChat(); return; }
   bindContentEvents();
 }
-const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["admin","🔑","관리자"]];
+const ALL_TABS=[["home","📅","이번주"],["contee","🎼","콘티"],["score","🎵","악보"],["hymn","📖","찬송가"],["lyrics","📄","가사"],["chat","💬","메신저"],["share","🙏","묵상나눔"],["stats","📊","통계"],["metro","🥁","메트로놈"],["admin","🔑","관리자"]];
 // the leader (who made the invite codes) sees everything; invited members only see these three
-const DEFAULT_MEMBER_TABS = ["score","chat","share"];
+const DEFAULT_MEMBER_TABS = ["score","chat","share","metro"];
 const visibleTabs = () => isOwner ? ALL_TABS : ALL_TABS.filter(t => t[0] === "home" || (teamTabs || DEFAULT_MEMBER_TABS).includes(t[0]));
 const profileFooter = () => `<p class="warn" style="margin:24px 0 0;text-align:center;">${esc(currentUser)}${currentPart ? " · " + esc(currentPart) : ""}${isOwner ? " · 관리자" : ""} · <button class="linkbtn" data-logout>로그아웃</button></p>`;
 function renderTabs(){
@@ -2058,7 +2092,7 @@ const formChipsHtml = (str) => String(str || "").split(/\s+/).filter(Boolean).ma
 function paintForm(cur, rec, isHymn){
   curParts = rec.parts || [];
   const bar = document.getElementById("p-formbar"), pal = document.getElementById("p-formpal");
-  bar.innerHTML = formChipsHtml(rec.songForm) || `<span class="fempty">송폼 순서 없음</span>`;
+  bar.innerHTML = (formChipsHtml(rec.songForm) || `<span class="fempty">송폼 순서 없음</span>`) + (rec.bpm ? `<span class="ftempo">♩ ${rec.bpm} · ${esc(rec.sig || "4/4")}</span>` : "");
   const stamp = formMode === "stamp";
   pal.innerHTML = `<div class="fseg"><button class="${stamp ? "on" : ""}" data-fm="stamp">📍 악보에 표시</button><button class="${stamp ? "" : "on"}" data-fm="seq">🔢 송폼 순서</button></div>
     <div class="frow">${FORM_BTNS.map(t => `<button style="background:${formColor(t)}" class="${stamp && draw.stamp === t ? "sel" : ""}" data-ft="${t}">${t}</button>`).join("")}
@@ -2510,7 +2544,7 @@ async function printSetlist(){
     }
     const nm = escapeHtmlStr(sl.title) + (sl.type==="hymn" ? " (찬송가)" : "");
     rows.push(`<tr><td class="n">${i+1}</td><td>${nm}</td><td>${formChipsHtml(r.songForm)}</td></tr>`);
-    cols.push(`<section><h3>${i+1}. ${nm}</h3>${r.songForm?`<p class="sf">${formChipsHtml(r.songForm)}</p>`:""}
+    cols.push(`<section><h3>${i+1}. ${nm}${r.bpm?` <small style="font-weight:600;color:#777;">♩ ${r.bpm} · ${escapeHtmlStr(r.sig||"4/4")}</small>`:""}</h3>${r.songForm?`<p class="sf">${formChipsHtml(r.songForm)}</p>`:""}
       <div class="imgs">${srcs.filter(Boolean).map(x=>`<img src="${x}">`).join("") || "<p class='none'>(등록된 악보 없음)</p>"}</div></section>`);
   }
   setStatus("");
@@ -2974,12 +3008,13 @@ function metroSched(){
     // x/4: a click per quarter. x/8: a click per eighth (BPM = quarter note), with a softer accent on each group of three (6/8, 9/8, 12/8)
     const b = metro.beat % metro.beats;
     metroClick(metro.next, b === 0 ? 2 : (metro.den === 8 && metro.beats > 3 && b % 3 === 0) ? 1 : 0);
+    metroFlash(b, (metro.next - metro.ctx.currentTime) * 1000);
     metro.beat++; metro.next += 60 / metro.bpm * (4 / metro.den);
   }
 }
 function metroSet(on){
   if (on === metro.on) return;
-  metro.on = on; $("m-on").classList.toggle("on", on); $("m-on").textContent = on ? "정지" : "시작";
+  metro.on = on; metroPaint();
   if (on) {
     metro.ctx = metro.ctx || new (window.AudioContext || window.webkitAudioContext)();
     metro.ctx.resume();
@@ -2994,14 +3029,32 @@ function metroSet(on){
     if (metro.wl) { metro.wl.release().catch(() => {}); metro.wl = null; }
   }
 }
-function metroBpm(v, save){
-  v = Math.max(30, Math.min(240, Math.round(+v) || 100));
-  metro.bpm = v; $("m-bpm").value = v;
-  const r = save && metro.song && metro.song.rec; // remember per song (team record)
-  if (r) { r.bpm = v; scheduleSave(); }
+const SIGS = ["1/4","3/8","2/4","6/8","3/4","9/8","4/4","12/8"];   // left column x/4, right column x/8
+const sigBtns = () => SIGS.map(x => `<button data-sig="${x}">${x}</button>`).join("");
+// every place that shows the metronome state (bar + 메트로놈 탭)
+function metroPaint(){
+  $("m-bpm").value = metro.bpm; $("m-sig").textContent = metro.beats + "/" + metro.den;
+  setTxt($("m-on"), metro.on ? "정지" : "시작"); $("m-on").classList.toggle("on", metro.on);
+  if ($("mt-bpm")) {
+    $("mt-bpm").value = metro.bpm; setTxt($("mt-sig"), metro.beats + "/" + metro.den);
+    $("mt-play").innerHTML = metro.on ? IC.pause : IC.play;
+    const d = $("mt-dots"); if (d && d.children.length !== metro.beats) d.innerHTML = "<i></i>".repeat(metro.beats);
+  }
+}
+function metroBpm(v){
+  metro.bpm = Math.max(30, Math.min(240, Math.round(+v) || 100)); metroPaint();
+}
+function metroSig(str){
+  const [n, d] = String(str).split("/").map(Number); if (!n || !d) return;
+  metro.beats = n; metro.den = d; metro.beat = 0;   // takes effect on the very next click, playing or not
+  metroPaint();
+}
+function metroFlash(b, delay){
+  if (!$("mt-dots")) return;
+  setTimeout(() => { const el = $("mt-dots"); if (el) [...el.children].forEach((x, i) => x.classList.toggle("on", i === b)); }, Math.max(0, delay));
 }
 // one bar for player + metronome: `open` in the app, `peek` (tap middle of score) in the 전체화면 viewer
-const mini = { open:false, peek:false, hide:null, sel:null };
+const mini = { open:false, peek:false, hide:null, sel:null, tsel:null };
 // only touch the DOM when a value changed: replacing the button's icon on every tap could swallow the click
 const setTxt = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 const setHtml = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
@@ -3084,25 +3137,99 @@ function metroSong(page){
   const store = page && annStoreFor(page.type);
   const rec = store && store[page.title];
   metro.song = rec ? { rec } : null;
-  if (rec && rec.bpm) metroBpm(rec.bpm, false);
+  if (rec && rec.bpm) { metroBpm(rec.bpm); if (rec.sig) metroSig(rec.sig); }
+}
+
+// ---------- 곡별 템포 (saved per song on its score record) ----------
+const tempoEntries = () => {
+  const l = weekEntriesOf(upcomingSunday());
+  if (l.length) return l;
+  const today = new Date().toLocaleDateString("sv"), a = [...state.setlists].sort((x,y)=>x.date<y.date?-1:1);
+  const e = a.find(x => x.date >= today) || a[a.length-1];
+  return e ? [e] : [];
+};
+function tempoEntry(){
+  const pin = pinned(); if (pin) return pin;
+  const l = tempoEntries(), today = new Date().toLocaleDateString("sv");
+  return l.find(e => e.id === mini.tsel) || l.find(e => e.date >= today) || l[l.length-1] || null;
+}
+const tempoItems = (e) => !e ? [] : [...(e.songs||[]).map(t => ({ type:"song", title:t })), ...(e.hymns||[]).map(t => ({ type:"hymn", title:t })), ...(e.decisions||[]).map(t => ({ type:"song", title:t }))];
+const tempoRec = (it) => (it.type === "hymn" ? state.hymnScores : state.scores)[it.title];
+const tempoText = (r) => r && r.bpm ? `♩ ${r.bpm} · ${r.sig || "4/4"}` : "";
+function tempoRows(e){
+  return tempoItems(e).map((it, i) => { const r = tempoRec(it), has = r && r.bpm; return `<div class="trow ${tempoState.cur === i ? "cur" : ""}"><span class="n">${i+1}</span>
+    <span class="t">${esc(it.title)}${it.type === "hymn" ? " (찬송가)" : ""}<small>${has ? tempoText(r) : "저장된 템포 없음"}</small></span>
+    ${has ? `<button data-tp="go" data-i="${i}">▶ 적용</button>` : ""}<button data-tp="save" data-i="${i}">${has ? "다시 저장" : "저장"}</button>${has ? `<button data-tp="del" data-i="${i}">삭제</button>` : ""}</div>`; }).join("") || `<p class="warn">콘티가 없어요.</p>`;
+}
+const tempoState = { cur: -1 };
+function entryPills(){
+  const l = pinned() ? [] : tempoEntries(), cur = tempoEntry();
+  return l.length > 1 ? `<div class="mchips show" style="margin:8px 0;">${l.map(e => { const d = parseISO(e.date); return `<button data-tpick="${e.id}" class="${cur && cur.id === e.id ? "on" : ""}">${WEEKDAY_KR[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</button>`; }).join("")}</div>` : "";
+}
+function ensureRec(it){
+  const st = it.type === "hymn" ? state.hymnScores : state.scores;
+  if (!st[it.title]) st[it.title] = { keyId: uid(), images: [], songForm: "" };
+  return st[it.title];
+}
+function tempoAct(act, i){
+  const e = tempoEntry(), it = tempoItems(e)[i]; if (!it) return;
+  if (act === "save") { const r = ensureRec(it); r.bpm = metro.bpm; r.sig = metro.beats + "/" + metro.den; tempoState.cur = i; scheduleSave(); toastMsg(`"${it.title}" 템포를 저장했어요`); }
+  else if (act === "del") { const r = tempoRec(it); if (r) { r.bpm = 0; r.sig = ""; scheduleSave(); } }
+  else if (act === "go") { const r = tempoRec(it); if (r && r.bpm) { tempoState.cur = i; metroBpm(r.bpm); metroSig(r.sig || "4/4"); metroSet(true); } }
+  tempoRepaint();
+}
+// ◀ ▶ in the 메트로놈 탭: jump to the previous / next song that has a saved tempo
+function tempoStep(dir){
+  const its = tempoItems(tempoEntry());
+  for (let i = tempoState.cur + dir; i >= 0 && i < its.length; i += dir) { const r = tempoRec(its[i]); if (r && r.bpm) return tempoAct("go", i); }
+  toastMsg(dir > 0 ? "다음 저장된 템포가 없어요" : "이전 저장된 템포가 없어요");
+}
+function tempoRepaint(){
+  const sh = $("tp-body"); if (sh && $("tp-sheet").classList.contains("open")) sh.innerHTML = `<p class="warn" style="margin:0 0 4px;">지금 템포 ♩ ${metro.bpm} · ${metro.beats}/${metro.den} 를 저장할 곡을 고르세요. 저장하면 악보에 작게 표시돼요.</p>${entryPills()}${tempoRows(tempoEntry())}`;
+  const pg = $("mp-list"); if (pg) { pg.innerHTML = entryPills() + tempoRows(tempoEntry()); const its = tempoItems(tempoEntry()), c = its[tempoState.cur]; setTxt($("mp-cur"), c ? c.title : "—"); }
+  if (state.present && state.present.focus) { const c = currentPage(); if (c) { const st = annStoreFor(c.type)[c.title]; if (st) paintForm(c, st, c.type === "hymn"); } }
+}
+function openTempoSheet(){ $("tp-sheet").classList.add("open"); tempoRepaint(); }
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tp]"); if (t) return tempoAct(t.dataset.tp, +t.dataset.i);
+  const pk = e.target.closest("[data-tpick]"); if (pk) { mini.tsel = pk.dataset.tpick; return tempoRepaint(); }
+  if (e.target.id === "tp-sheet" || e.target.closest("#tp-close")) $("tp-sheet").classList.remove("open");
+});
+function renderMetro(){
+  return `<p class="eyebrow">METRONOME</p><h2 class="section-title">메트로놈</h2>
+  <div class="mp"><div id="mt-dots"></div>
+    <div class="mp-bpm"><button id="mt-dn">−</button><input type="number" id="mt-bpm" min="30" max="240" inputmode="numeric" value="${metro.bpm}"><span class="warn" style="margin:0">BPM</span><button id="mt-up">＋</button></div>
+    <div class="mp-ctl"><button class="side" id="mt-sig">${metro.beats}/${metro.den}</button><button id="mt-play" aria-label="시작/정지"></button><button class="side" id="mt-tap">TAP</button><div id="mt-pop" class="sigpop" style="bottom:calc(100% - 4px);left:0;right:auto;">${sigBtns()}</div></div>
+    <input type="range" id="mt-vol" min="0" max="100" value="${Math.round(metro.vol * 100)}" aria-label="볼륨" style="width:70%;margin:8px 0;">
+    <div class="mp-sec"><h3 style="margin:0 0 6px;">곡별 템포</h3>
+      <div class="mp-nav"><button id="mt-prev">◀ 이전 템포</button><b id="mp-cur" style="text-align:center">—</b><button id="mt-next">다음 템포 ▶</button></div>
+      <div id="mp-list"></div></div></div>`;
+}
+function bindMetro(){
+  tempoState.cur = -1; metroPaint(); tempoRepaint();
+  $("mt-up").onclick = () => metroBpm(metro.bpm + 1); $("mt-dn").onclick = () => metroBpm(metro.bpm - 1);
+  $("mt-bpm").onchange = (e) => metroBpm(e.target.value);
+  $("mt-play").onclick = () => metroSet(!metro.on);
+  $("mt-tap").onclick = () => $("m-tap").onclick();
+  $("mt-vol").oninput = (e) => { metro.vol = e.target.value / 100; $("m-vol").value = e.target.value; };
+  $("mt-sig").onclick = (e) => { e.stopPropagation(); $("mt-pop").classList.toggle("open"); };
+  $("mt-pop").onclick = (e) => { const b = e.target.closest("[data-sig]"); if (!b) return; metroSig(b.dataset.sig); $("mt-pop").classList.remove("open"); };
+  $("mt-prev").onclick = () => tempoStep(-1); $("mt-next").onclick = () => tempoStep(1);
 }
 function initMetro(){
   $("m-on").onclick = () => metroSet(!metro.on);
-  $("m-up").onclick = () => metroBpm(metro.bpm + 1, true);
-  $("m-dn").onclick = () => metroBpm(metro.bpm - 1, true);
-  $("m-bpm").onchange = (e) => metroBpm(e.target.value, true);
+  $("m-up").onclick = () => metroBpm(metro.bpm + 1);
+  $("m-dn").onclick = () => metroBpm(metro.bpm - 1);
+  $("m-bpm").onchange = (e) => metroBpm(e.target.value);
   $("m-sig").onclick = () => $("m-pop").classList.toggle("open");
-  document.addEventListener("click", (e) => { if (!e.target.closest("#m-sig,#m-pop")) $("m-pop").classList.remove("open"); });
-  $("m-pop").onclick = (e) => {
-    const b = e.target.closest("[data-sig]"); if (!b) return;
-    const [n, d] = b.dataset.sig.split("/").map(Number);
-    metro.beats = n; metro.den = d; metro.beat = 0;          // takes effect on the very next click, playing or not
-    $("m-sig").textContent = b.dataset.sig; $("m-pop").classList.remove("open");
-  };
+  document.addEventListener("click", (e) => { if (!e.target.closest("#m-sig,#m-pop")) $("m-pop").classList.remove("open"); if ($("mt-pop") && !e.target.closest("#mt-sig,#mt-pop")) $("mt-pop").classList.remove("open"); });
+  $("m-pop").innerHTML = sigBtns();
+  $("m-pop").onclick = (e) => { const b = e.target.closest("[data-sig]"); if (!b) return; metroSig(b.dataset.sig); $("m-pop").classList.remove("open"); };
+  $("m-tempo").onclick = () => openTempoSheet();
   $("m-vol").oninput = (e) => { metro.vol = e.target.value / 100; };
   $("m-tap").onclick = () => {
     const n = Date.now(); metro.taps = metro.taps.filter(t => n - t < 2500); metro.taps.push(n);
-    if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)), true);
+    if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)));
   };
   $("open-metro").onclick = listenOrMetro;
   $("mini").addEventListener("pointerdown", () => {
