@@ -266,11 +266,9 @@
   .mini.show{display:flex;}
   body.focusv .mini{z-index:1001;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 16px));}
   .mrow{display:flex;align-items:center;gap:6px;}
-  #mrow-yt{display:none;}
-  body.has-player #mrow-yt{display:flex;}
   .minfo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;}
   #mrow-m{justify-content:space-between;padding-top:2px;}
-  #mrow-yt+#mrow-m{border-top:1px solid #F0EAD3;padding-top:8px;}
+  #mrow-m{border-top:1px solid #F0EAD3;padding-top:8px;}
   #mrow-m button,#mrow-m select{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:11px;min-width:34px;height:36px;font-size:14px;font-weight:700;cursor:pointer;padding:0 8px;flex-shrink:0;}
   #mrow-m button.on{background:var(--brass);border-color:var(--brass);}
   #mrow-m input[type=number]{width:54px;height:36px;text-align:center;font-size:16px;font-weight:700;border:1px solid #E9E2C8;border-radius:11px;flex-shrink:0;padding:0;}
@@ -398,8 +396,7 @@
     <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
     <button id="m-tap">탭</button>
     <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
-    <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨">
-    <button id="m-x" aria-label="닫기">✕</button></div>
+    <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨"></div>
 </div>
   <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
 
@@ -2991,6 +2988,10 @@ function miniUpdate(){
   $("mini").classList.toggle("show", vis);
   document.body.classList.toggle("focusv", focus);
   document.body.classList.toggle("mini-on", mini.open && !focus);
+  if (!document.body.classList.contains("has-player")) {
+    $("mini-t").textContent = "찬양 듣기"; $("mini-a").textContent = "눌러서 이번 주 콘티 재생"; $("mini-img").removeAttribute("src");
+    $("mini-play").innerHTML = IC.play;
+  }
   clearTimeout(mini.hide);
   if (focus && vis) mini.hide = setTimeout(() => { mini.peek = false; miniUpdate(); }, 8000);
 }
@@ -3000,11 +3001,13 @@ function listenOrMetro(){
   const hasP = document.body.classList.contains("has-player");
   if (mini.open) { mini.open = false; return miniUpdate(); }
   mini.open = true; miniUpdate();
-  if (hasP) return;
+  if (!hasP) startDefault();
+}
+function startDefault(){
   const ok = e => (e.youtubeLinks || []).some(u => ytId(u) || ytListId(u));
   const today = new Date().toLocaleDateString("sv"), l = state.setlists.filter(ok).sort((a,b)=>a.date<b.date?-1:1);
   const e = l.find(x => x.date >= today) || l[l.length-1];
-  if (e) startLinks(e.youtubeLinks, e.date + " 콘티");
+  if (e) startLinks(e.youtubeLinks, e.date + " 콘티"); else alert("재생할 유튜브 링크가 있는 콘티가 없어요.");
 }
 // called when the viewer lands on a page: load that song's saved BPM
 function metroSong(page){
@@ -3020,7 +3023,6 @@ function initMetro(){
   $("m-bpm").onchange = (e) => metroBpm(e.target.value, true);
   $("m-sig").onchange = (e) => { metro.beats = +e.target.value; metro.beat = 0; };
   $("m-vol").oninput = (e) => { metro.vol = e.target.value / 100; };
-  $("m-x").onclick = () => { metroSet(false); if (state.present && state.present.focus) mini.peek = false; else mini.open = false; miniUpdate(); };
   $("m-tap").onclick = () => {
     const n = Date.now(); metro.taps = metro.taps.filter(t => n - t < 2500); metro.taps.push(n);
     if (metro.taps.length > 1) metroBpm(60000 / ((n - metro.taps[0]) / (metro.taps.length - 1)), true);
@@ -3035,6 +3037,7 @@ function initMetro(){
   });
 }
 function togglePlay(){
+  if (!document.body.classList.contains("has-player")) return startDefault();
   if (!yt.p || !yt.p.getPlayerState) return;
   yt.p.getPlayerState() === 1 ? yt.p.pauseVideo() : yt.p.playVideo();
 }
@@ -3072,15 +3075,15 @@ function paintPlayer(){
   $("mini-close").onclick = (e) => {
     e.stopPropagation();
     if (yt.p && yt.p.stopVideo) yt.p.stopVideo();
-    setPlaying(false); yt.q = [];
-    document.body.classList.remove("has-player"); $("np").classList.remove("open"); mini.open = false; miniUpdate();
+    setPlaying(false); yt.q = []; metroSet(false);
+    document.body.classList.remove("has-player"); $("np").classList.remove("open"); mini.open = false; mini.peek = false; miniUpdate();
   };
   $("np-prev").onclick = () => { if (yt.p && yt.p.getCurrentTime() > 3) yt.p.seekTo(0, true); else step(-1, false); };
   $("np-repeat").onclick = () => { yt.repeat = yt.repeat === "all" ? "one" : yt.repeat === "one" ? "off" : "all"; paintPlayer(); };
   $("np-shuffle").onclick = () => { yt.shuffle = !yt.shuffle; paintPlayer(); };
   $("np-q").onclick = () => $("np").classList.toggle("showq");
   $("np-down").onclick = () => $("np").classList.remove("open");
-  $("mini-info").onclick = () => $("np").classList.add("open");
+  $("mini-info").onclick = () => document.body.classList.contains("has-player") ? $("np").classList.add("open") : startDefault();
   $("np-list").onclick = (e) => { const li = e.target.closest("li"); if (li) { $("np").classList.remove("showq"); playAt(+li.dataset.qi); } };
   const sk = $("np-seek");
   sk.addEventListener("input", () => { yt.seeking = true; $("np-cur").textContent = fmtT(yt.p.getDuration() * sk.value / 1000); });
