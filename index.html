@@ -2585,7 +2585,7 @@ async function pollChat(){
     chat.me = d.me;
     const first = !chat.loaded;
     const seen = parseInt(localStorage.getItem(seenKey()) || "0", 10);
-    chat.msgs = chat.msgs.concat(d.messages);
+    chat.msgs = chat.msgs.concat(d.messages.filter(m => !chat.msgs.some(x => x.id === m.id)));   // a poll can return a message we just sent
     if (d.ids) { const alive = new Set(d.ids); chat.msgs = chat.msgs.filter(m => alive.has(m.id)); chat.unread = chat.unread.filter(m => alive.has(m.id)); }
     if (d.messages.length) chat.lastId = d.messages[d.messages.length - 1].id;
     chat.loaded = true;
@@ -2708,13 +2708,16 @@ function bindChat(){
   f.onsubmit = async (e) => {
     e.preventDefault();
     const body = inp.value.trim();
-    if (!body) return;
+    if (!body || chat.sending) return;   // ignore a second tap/Enter while the first is on its way
+    chat.sending = true;
     inp.value = "";
     try {
       const d = await api("/api/chat", { method: "POST", body: JSON.stringify({ body }) });
-      chat.msgs.push(d.message); chat.lastId = Math.max(chat.lastId, d.message.id);
+      if (!chat.msgs.some(x => x.id === d.message.id)) chat.msgs.push(d.message);
+      chat.lastId = Math.max(chat.lastId, d.message.id);
       markChatRead(); paintChat(); window.scrollTo(0, document.body.scrollHeight);
     } catch (err) { inp.value = body; toastMsg("보내지 못했어요: " + (err.message || "오류")); }
+    finally { chat.sending = false; }
   };
 }
 function openBell(){
