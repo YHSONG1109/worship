@@ -265,6 +265,10 @@
   .mini{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:29;display:none;flex-direction:column;gap:6px;padding:8px 10px;background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(70,60,20,.18);}
   .mini.show{display:flex;}
   body.focusv .mini{z-index:1001;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 16px));}
+  .mchips{display:none;gap:6px;padding:0 2px 2px;}
+  .mchips.show{display:flex;}
+  .mchips button{border:1px solid #E9E2C8;background:#F3EEDD;color:#333;border-radius:999px;height:30px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer;}
+  .mchips button.on{background:var(--brass);border-color:var(--brass);}
   .mrow{display:flex;align-items:center;gap:6px;}
   .minfo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;}
   #mrow-m{justify-content:space-between;padding-top:2px;}
@@ -390,15 +394,15 @@
 </div></div>
 
 <div class="mini" id="mini">
+  <div class="mchips" id="mchips"></div>
   <div class="mrow" id="mrow-yt"><div class="minfo" id="mini-info"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div></div>
-    <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
+    <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="닫기"></button></div>
   <div class="mrow" id="mrow-m"><button id="m-on" aria-label="메트로놈">시작</button>
     <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
     <button id="m-tap">탭</button>
     <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
     <input type="range" id="m-vol" min="0" max="100" value="70" aria-label="메트로놈 볼륨"></div>
 </div>
-  <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
 
 <div class="np" id="np"><div class="np-in">
   <div class="np-top"><button class="pbtn" id="np-down" aria-label="접기"></button><span class="sub" id="np-sub"></span><a id="np-yt" href="#" target="_blank" rel="noopener noreferrer">YouTube 앱</a></div>
@@ -1099,9 +1103,15 @@ function upcomingSunday(){
   if(day!==0) d.setDate(d.getDate()+(7-day));
   return d;
 }
+// every 콘티 from Monday to the given Sunday, oldest first (usually just the Sunday one)
+function weekEntriesOf(sun){
+  const end = toISO(sun), st = new Date(sun); st.setDate(st.getDate() - 6);
+  return state.setlists.filter(e => e.date >= toISO(st) && e.date <= end).sort((a,b) => a.date < b.date ? -1 : 1);
+}
 function renderHome(){
   const sun = upcomingSunday();
-  const thisWeek = state.setlists.find(e=>e.date===toISO(sun));
+  const weekEnts = weekEntriesOf(sun);
+  const thisWeek = weekEnts[0];
   let nextEntry=null;
   if(!thisWeek) nextEntry = state.setlists.filter(e=>parseISO(e.date)>sun).sort((a,b)=>parseISO(a.date)-parseISO(b.date))[0] || null;
 
@@ -1122,7 +1132,7 @@ function renderHome(){
 
   let leftHtml="";
   if(thisWeek){
-    leftHtml = setlistCardHtml(thisWeek, true) + presentBtnHtml(thisWeek, scoreCountFor(thisWeek), totalFor(thisWeek));
+    leftHtml = weekEnts.map((w,i) => (i ? `<div style="height:14px"></div>` : "") + setlistCardHtml(w, i === weekEnts.length - 1) + presentBtnHtml(w, scoreCountFor(w), totalFor(w))).join("");
   } else if(nextEntry){
     leftHtml = `<p style="font-size:13px;color:#7A7769;margin-bottom:12px;">이번주 등록된 콘티가 없어요. 다음 콘티를 보여드릴게요.</p>` + setlistCardHtml(nextEntry,false) + presentBtnHtml(nextEntry, scoreCountFor(nextEntry), totalFor(nextEntry));
   } else {
@@ -2863,7 +2873,7 @@ const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s /
 
 function startEntry(entryId){
   const e = state.setlists.find(x => String(x.id) === String(entryId));
-  if (e) startLinks(e.youtubeLinks || [], e.date + " 콘티");
+  if (e) { mini.sel = e.id; startLinks(e.youtubeLinks || [], e.date + " 콘티"); }
 }
 async function startLinks(links, label){
   if (!links.some(u => ytId(u) || ytListId(u))) { alert("재생할 수 있는 유튜브 링크가 없어요. (영상 또는 재생목록 링크만 지원해요)"); return; }
@@ -2981,7 +2991,7 @@ function metroBpm(v, save){
   if (r) { r.bpm = v; scheduleSave(); }
 }
 // one bar for player + metronome: `open` in the app, `peek` (tap middle of score) in the 전체화면 viewer
-const mini = { open:false, peek:false, hide:null };
+const mini = { open:false, peek:false, hide:null, sel:null };
 function miniUpdate(){
   const focus = !!(state.present && state.present.focus);
   const vis = focus ? mini.peek : mini.open;
@@ -2992,6 +3002,7 @@ function miniUpdate(){
     $("mini-play").innerHTML = IC.play;
     if (vis) paintPreview();
   }
+  if (vis) paintChips();
   clearTimeout(mini.hide);
   if (focus && vis) mini.hide = setTimeout(() => { mini.peek = false; miniUpdate(); }, 8000);
 }
@@ -3001,14 +3012,33 @@ function listenOrMetro(){
   if (mini.open) { mini.open = false; return miniUpdate(); }
   mini.open = true; miniUpdate();
 }
+const hasLinks = e => (e.youtubeLinks || []).some(u => ytId(u) || ytListId(u));
+// 콘티 the player can offer: this week's (with links); otherwise the nearest upcoming, else the latest past one
+function weekList(){
+  const l = weekEntriesOf(upcomingSunday()).filter(hasLinks);
+  if (l.length) return l;
+  const today = new Date().toLocaleDateString("sv"), a = state.setlists.filter(hasLinks).sort((x,y)=>x.date<y.date?-1:1);
+  const e = a.find(x => x.date >= today) || a[a.length-1];
+  return e ? [e] : [];
+}
+// in 전체화면 보기 the bar belongs to the 콘티 that was opened (no chips)
+function pinned(){
+  if (!(state.present && state.present.focus && state.present.mode === "entry")) return null;
+  return state.setlists.find(e => e.id === state.present.entryId) || null;
+}
 function defaultEntry(){
-  const ok = e => (e.youtubeLinks || []).some(u => ytId(u) || ytListId(u));
-  const today = new Date().toLocaleDateString("sv"), l = state.setlists.filter(ok).sort((a,b)=>a.date<b.date?-1:1);
-  return l.find(x => x.date >= today) || l[l.length-1] || null;
+  const pin = pinned(); if (pin) return pin;
+  const l = weekList(), today = new Date().toLocaleDateString("sv");
+  return l.find(e => e.id === mini.sel) || l.find(e => e.date >= today) || l[l.length-1] || null;
+}
+function paintChips(){
+  const l = pinned() ? [] : weekList(), box = $("mchips"), cur = defaultEntry();
+  box.classList.toggle("show", l.length > 1);
+  box.innerHTML = l.length > 1 ? l.map(e => { const d = parseISO(e.date); return `<button data-chip="${e.id}" class="${cur && cur.id === e.id ? "on" : ""}">${WEEKDAY_KR[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</button>`; }).join("") : "";
 }
 function startDefault(){
   const e = defaultEntry();
-  if (e) startLinks(e.youtubeLinks, e.date + " 콘티"); else alert("재생할 유튜브 링크가 있는 콘티가 없어요.");
+  if (e && hasLinks(e)) { mini.sel = e.id; startLinks(e.youtubeLinks, e.date + " 콘티"); } else alert("이 콘티에는 재생할 유튜브 링크가 없어요.");
 }
 // before anything plays: show the first song's thumbnail/title (one tiny oEmbed call, cached) and preload the YouTube script,
 // so the play button can start the player right inside the tap (browsers block autoplay otherwise)
@@ -3016,7 +3046,7 @@ const prev = {};
 const NOTE_IMG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#F3EEDD"/><path d="M26 11v15.5a4.500 4.500 0 1 1-2-3.700V15l-8 2v11a4.500 4.500 0 1 1-2-3.700V13z" fill="#C9A227"/></svg>');
 function paintPreview(){
   const e = defaultEntry();
-  if (!e) { $("mini-t").textContent = "메트로놈"; $("mini-a").textContent = "연습용 박자"; $("mini-img").src = NOTE_IMG; return; }
+  if (!e || !hasLinks(e)) { $("mini-t").textContent = e ? "이 콘티에는 찬양 링크가 없어요" : "메트로놈"; $("mini-a").textContent = e ? e.date + " 콘티" : "연습용 박자"; $("mini-img").src = NOTE_IMG; return; }
   ytApi().catch(() => {});
   const id = (e.youtubeLinks.map(ytId).filter(Boolean))[0];
   $("mini-img").src = id ? ytThumb(id) : NOTE_IMG;
@@ -3102,6 +3132,13 @@ function paintPlayer(){
   $("np-shuffle").onclick = () => { yt.shuffle = !yt.shuffle; paintPlayer(); };
   $("np-q").onclick = () => $("np").classList.toggle("showq");
   $("np-down").onclick = () => $("np").classList.remove("open");
+  $("mchips").onclick = (e) => {
+    const b = e.target.closest("[data-chip]"); if (!b) return;
+    const en = state.setlists.find(x => x.id === b.dataset.chip); if (!en) return;
+    mini.sel = en.id;
+    if (document.body.classList.contains("has-player")) startLinks(en.youtubeLinks, en.date + " 콘티"); // already playing: switch now
+    miniUpdate(); if (!document.body.classList.contains("has-player")) paintPreview();
+  };
   $("mini-info").onclick = () => document.body.classList.contains("has-player") ? $("np").classList.add("open") : startDefault();
   $("np-list").onclick = (e) => { const li = e.target.closest("li"); if (li) { $("np").classList.remove("showq"); playAt(+li.dataset.qi); } };
   const sk = $("np-seek");
