@@ -42,6 +42,36 @@ export default async function handler(req, res) {
         await db.sql`UPDATE worship_teams SET tabs = ${JSON.stringify(tabs)} WHERE id = ${m.team_id}`;
       } else if (b.action === "revoke") {
         await db.sql`UPDATE worship_invites SET revoked = true WHERE code = ${String(b.code)} AND (team_id = ${m.team_id} OR (kind = 'leader' AND ${!!m.is_super}))`;
+      } else if (b.action === "merge-dups") {
+        // same name + role = one person: keep the oldest row, fold the others' personal notes (personal:ann) into it
+        const { rows: ms } = await db.sql`SELECT id, name, part FROM worship_members WHERE team_id = ${m.team_id} AND role = 'member' ORDER BY id`;
+        const groups = {};
+        ms.forEach((x) => (groups[x.name + "|" + x.part] = groups[x.name + "|" + x.part] || []).push(x.id));
+        const parse = (v) => { try { const o = JSON.parse(v); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
+        for (const ids of Object.values(groups)) {
+          if (ids.length < 2) continue;
+          const keep = ids[0];
+          for (const dup of ids.slice(1)) {
+            const { rows: a } = await db.sql`SELECT value FROM worship_data WHERE user_id = ${keep} AND key = 'personal:ann'`;
+            const { rows: d } = await db.sql`SELECT value FROM worship_data WHERE user_id = ${dup} AND key = 'personal:ann'`;
+            if (d.length) {
+              const out = a.length ? parse(a[0].value) : {};
+              const src = parse(d[0].value);
+              for (const k of Object.keys(src)) {
+                out[k] = out[k] || {};
+                for (const img of Object.keys(src[k] || {})) {
+                  const have = Array.isArray(out[k][img]) ? out[k][img] : [], add = Array.isArray(src[k][img]) ? src[k][img] : [];
+                  const seen = new Set(have.map((x) => JSON.stringify(x)));
+                  out[k][img] = have.concat(add.filter((x) => !seen.has(JSON.stringify(x))));
+                }
+              }
+              await db.sql`INSERT INTO worship_data (user_id, key, value, updated_at) VALUES (${keep}, 'personal:ann', ${JSON.stringify(out)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+                ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
+            }
+            await db.sql`DELETE FROM worship_data WHERE user_id = ${dup}`;
+            await db.sql`DELETE FROM worship_members WHERE id = ${dup}`;
+          }
+        }
       } else if (b.action === "remove") {
         await db.sql`DELETE FROM worship_members WHERE id = ${Number(b.id)} AND team_id = ${m.team_id} AND role <> 'owner'`;
       } else {
