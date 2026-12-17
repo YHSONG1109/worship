@@ -37,7 +37,7 @@ export default async function handler(req, res) {
         await db.sql`DELETE FROM worship_members WHERE team_id = ${tid}`;
         await db.sql`DELETE FROM worship_teams WHERE id = ${tid}`;
       } else if (b.action === "tabs") {
-        const ok = ["contee", "score", "hymn", "lyrics", "chat", "share", "stats"];
+        const ok = ["contee", "score", "hymn", "lyrics", "chat", "share", "stats", "metro"];
         const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((t) => ok.includes(t));
         await db.sql`UPDATE worship_teams SET tabs = ${JSON.stringify(tabs)} WHERE id = ${m.team_id}`;
       } else if (b.action === "revoke") {

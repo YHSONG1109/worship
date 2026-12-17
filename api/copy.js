@@ -48,7 +48,7 @@ export default async function handler(req, res) {
           id = rid(); index[r.title] = id;
           await put(prefix + id, { images: Array.isArray(r.images) ? r.images : [], songForm: "", ann: {} });
         }
-        await put("tf:" + prefix + id, { songForm: r.songForm || "", ann: r.ann || {}, parts: r.parts || [] }, true);
+        await put("tf:" + prefix + id, { songForm: r.songForm || "", ann: r.ann || {}, parts: r.parts || [], bpm: r.bpm || 0, sig: r.sig || "" }, true);
       }
       await put(idxKey, index);
     }
