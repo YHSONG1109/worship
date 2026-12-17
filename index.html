@@ -2989,25 +2989,44 @@ function miniUpdate(){
   document.body.classList.toggle("focusv", focus);
   document.body.classList.toggle("mini-on", mini.open && !focus);
   if (!document.body.classList.contains("has-player")) {
-    $("mini-t").textContent = "찬양 듣기"; $("mini-a").textContent = "눌러서 이번 주 콘티 재생"; $("mini-img").removeAttribute("src");
     $("mini-play").innerHTML = IC.play;
+    if (vis) paintPreview();
   }
   clearTimeout(mini.hide);
   if (focus && vis) mini.hide = setTimeout(() => { mini.peek = false; miniUpdate(); }, 8000);
 }
 function miniToggle(){ if (state.present && state.present.focus) mini.peek = !mini.peek; else mini.open = !mini.open; miniUpdate(); }
-// top-bar button: open the bar; with no player yet, start this week's 콘티 (else the latest past one)
+// top-bar button: show/hide the bar (play starts from its ▶ button)
 function listenOrMetro(){
-  const hasP = document.body.classList.contains("has-player");
   if (mini.open) { mini.open = false; return miniUpdate(); }
   mini.open = true; miniUpdate();
-  if (!hasP) startDefault();
 }
-function startDefault(){
+function defaultEntry(){
   const ok = e => (e.youtubeLinks || []).some(u => ytId(u) || ytListId(u));
   const today = new Date().toLocaleDateString("sv"), l = state.setlists.filter(ok).sort((a,b)=>a.date<b.date?-1:1);
-  const e = l.find(x => x.date >= today) || l[l.length-1];
+  return l.find(x => x.date >= today) || l[l.length-1] || null;
+}
+function startDefault(){
+  const e = defaultEntry();
   if (e) startLinks(e.youtubeLinks, e.date + " 콘티"); else alert("재생할 유튜브 링크가 있는 콘티가 없어요.");
+}
+// before anything plays: show the first song's thumbnail/title (one tiny oEmbed call, cached) and preload the YouTube script,
+// so the play button can start the player right inside the tap (browsers block autoplay otherwise)
+const prev = {};
+const NOTE_IMG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><rect width="44" height="44" fill="#F3EEDD"/><path d="M26 11v15.5a4.500 4.500 0 1 1-2-3.700V15l-8 2v11a4.500 4.500 0 1 1-2-3.700V13z" fill="#C9A227"/></svg>');
+function paintPreview(){
+  const e = defaultEntry();
+  if (!e) { $("mini-t").textContent = "메트로놈"; $("mini-a").textContent = "연습용 박자"; $("mini-img").src = NOTE_IMG; return; }
+  ytApi().catch(() => {});
+  const id = (e.youtubeLinks.map(ytId).filter(Boolean))[0];
+  $("mini-img").src = id ? ytThumb(id) : NOTE_IMG;
+  $("mini-a").textContent = e.date + " 콘티 · ▶ 눌러서 재생";
+  if (!id) { $("mini-t").textContent = "이번 주 콘티 찬양"; return; }
+  if (prev[id]) { $("mini-t").textContent = prev[id]; return; }
+  $("mini-t").textContent = "이번 주 콘티 찬양";
+  prev[id] = "이번 주 콘티 찬양";
+  fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
+    .then(r => r.json()).then(j => { prev[id] = j.title; if (!document.body.classList.contains("has-player")) $("mini-t").textContent = j.title; }).catch(() => {});
 }
 // called when the viewer lands on a page: load that song's saved BPM
 function metroSong(page){
