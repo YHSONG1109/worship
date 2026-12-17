@@ -276,6 +276,7 @@
   #mrow-m input[type=number]{width:54px;height:36px;text-align:center;font-size:16px;font-weight:700;border:1px solid #E9E2C8;border-radius:11px;flex-shrink:0;padding:0;}
   #mrow-m input[type=range]{flex:1 1 0;min-width:24px;max-width:90px;}
   #mrow-m{gap:4px;}
+  #mrow-m select{padding:0 2px;min-width:0;}
   body.mini-on main{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px));}
   .mini img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ECE8DC;flex-shrink:0;}
   .mini .pbtn{width:38px;height:38px;flex-shrink:0;}
@@ -393,7 +394,7 @@
 <div class="mini" id="mini">
   <div class="mrow" id="mrow-yt"><div class="minfo" id="mini-info"><img id="mini-img" alt=""><div class="mt"><b id="mini-t">재생 준비 중</b><span id="mini-a"></span></div></div>
     <button class="pbtn" id="mini-prev" aria-label="이전 곡"></button><button class="pbtn" id="mini-play" aria-label="재생/일시정지"></button><button class="pbtn" id="mini-next" aria-label="다음 곡"></button><button class="pbtn" id="mini-close" aria-label="플레이어 닫기"></button></div>
-  <div class="mrow" id="mrow-m"><button id="m-on" aria-label="메트로놈">🥁 시작</button>
+  <div class="mrow" id="mrow-m"><button id="m-on" aria-label="메트로놈">시작</button>
     <button id="m-dn">−</button><input type="number" id="m-bpm" min="30" max="240" value="100" inputmode="numeric"><button id="m-up">＋</button>
     <button id="m-tap">탭</button>
     <select id="m-sig" aria-label="박자"><option value="2">2박</option><option value="3">3박</option><option value="4" selected>4박</option><option value="6">6박</option></select>
@@ -2961,7 +2962,7 @@ function metroSched(){
 }
 function metroSet(on){
   if (on === metro.on) return;
-  metro.on = on; $("m-on").classList.toggle("on", on); $("m-on").textContent = on ? "🥁 정지" : "🥁 시작";
+  metro.on = on; $("m-on").classList.toggle("on", on); $("m-on").textContent = on ? "정지" : "시작";
   if (on) {
     metro.ctx = metro.ctx || new (window.AudioContext || window.webkitAudioContext)();
     metro.ctx.resume();
